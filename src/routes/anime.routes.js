@@ -100,10 +100,11 @@ router.get(
     let usedFallback = Boolean(requestedProvider && !resolvedProvider);
 
     if (typeof provider.service.getCatalog !== "function") {
+      const fallbackProvider = animeService.getDefaultProvider();
       console.log(
-        `[ANIME CATALOG] Selected provider ${provider.id} does not support getCatalog. Falling back to AnimeAV1.`
+        `[ANIME CATALOG] Selected provider ${provider.id} does not support getCatalog. Falling back to ${fallbackProvider.id}.`
       );
-      provider = animeService.getDefaultProvider();
+      provider = fallbackProvider;
       usedFallback = true;
     }
 

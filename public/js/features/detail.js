@@ -9,6 +9,101 @@ import { dom } from '../ui/dom.js';
 import { showView } from '../ui/views.js';
 import { escapeHtml } from '../utils/html.js';
 
+const ANIME_STATUS_DEFINITIONS = [
+  {
+    key: 'ongoing',
+    label: 'En emisión',
+    tokens: [
+      'en emision',
+      'emision',
+      'emitiendose',
+      'en curso',
+      'en transmision',
+      'airing',
+      'ongoing',
+      'currently',
+      'current'
+    ]
+  },
+  {
+    key: 'concluido',
+    label: 'Finalizado',
+    tokens: [
+      'concluido',
+      'finalizado',
+      'finalizada',
+      'completado',
+      'completo',
+      'completa',
+      'terminado',
+      'completed',
+      'finished',
+      'ended'
+    ]
+  },
+  {
+    key: 'upcoming',
+    label: 'Próximamente',
+    tokens: [
+      'proximamente',
+      'proximo',
+      'proxima',
+      'por estrenar',
+      'proximo estreno',
+      'upcoming',
+      'not yet aired',
+      'estreno',
+      'estrenar'
+    ]
+  },
+  {
+    key: 'paused',
+    label: 'En pausa',
+    tokens: ['en pausa', 'pausado', 'pausada', 'hiatus', 'on hold', 'suspendido']
+  },
+  {
+    key: 'cancelled',
+    label: 'Cancelado',
+    tokens: ['cancelado', 'cancelada', 'cancelled', 'canceled', 'dropped']
+  }
+];
+
+/**
+ * Normaliza el estado que entrega cada proveedor y devuelve su etiqueta
+ * y la clase visual que le corresponde.
+ * @param {string|{ name?: string }|null|undefined} status
+ * @returns {{ key: string, label: string }}
+ */
+function normalizeAnimeStatus(status) {
+  const raw =
+    typeof status === 'string'
+      ? status.trim()
+      : typeof status?.name === 'string'
+        ? status.name.trim()
+        : '';
+
+  const normalized = raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+  if (!normalized) {
+    return { key: 'unknown', label: 'Desconocido' };
+  }
+
+  const definition = ANIME_STATUS_DEFINITIONS.find((item) =>
+    item.tokens.some(
+      (token) => normalized === token || normalized.includes(token)
+    )
+  );
+
+  return definition
+    ? { key: definition.key, label: definition.label }
+    : { key: 'unknown', label: raw || 'Desconocido' };
+}
+
 /**
  * Carga la información del anime y la pinta en el panel de detalle.
  * @param {string} animeUrl
@@ -28,6 +123,8 @@ export async function loadAnimeDetail(animeUrl, { show = true } = {}) {
   dom.animeType.textContent = 'Anime';
   dom.animePoster.style.backgroundImage = 'none';
   dom.animeGenres.innerHTML = '';
+  dom.animeStatus.textContent = '';
+  dom.animeStatus.className = 'anime-status';
   dom.episodesGrid.innerHTML =
     '<div style="grid-column:1/-1; text-align:center;">Cargando lista de capítulos...</div>';
 
@@ -41,12 +138,16 @@ export async function loadAnimeDetail(animeUrl, { show = true } = {}) {
       dom.animeTitle.textContent = 'Error al cargar';
       dom.animeDescription.textContent =
         'No se pudo recuperar la información del anime.';
+      dom.animeStatus.textContent = 'Desconocido';
+      dom.animeStatus.className = 'anime-status anime-status-unknown';
     }
   } catch (err) {
     console.error('Error al cargar detalle:', err);
     dom.animeTitle.textContent = 'Error';
     dom.animeDescription.textContent =
       'Ocurrió una falla de red al contactar con el backend.';
+    dom.animeStatus.textContent = 'Desconocido';
+    dom.animeStatus.className = 'anime-status anime-status-unknown';
   }
 }
 
@@ -58,6 +159,12 @@ function renderAnimeDetail(data) {
   dom.animeDescription.textContent =
     data.description || 'Sin sinopsis disponible.';
   dom.animeType.textContent = data.type || 'Serie';
+
+  const status = normalizeAnimeStatus(data.status);
+  dom.animeStatus.textContent = status.label;
+  dom.animeStatus.className = `anime-status anime-status-${status.key}`;
+  dom.animeStatus.dataset.status = status.key;
+  dom.animeStatus.title = `Estado: ${status.label}`;
 
   // Póster
   const posterUrl = animeApi.imageUrl(data.image);

@@ -312,6 +312,70 @@ function normalizeVariantKey(value) {
   return "DUB";
 }
 
+// Slugs del frontend que no coinciden con los que usa el directorio de JKAnime.
+const CATALOG_GENRE_ALIASES = {
+  "ciencia-ficcion": "sci-fi",
+  "recuentos-de-la-vida": "cosas-de-la-vida",
+};
+
+function mapCatalogEntry(item, domain) {
+  if (!item || typeof item !== "object") {
+    return null;
+  }
+
+  const title = (item.title || item.short_title || "").toString().trim();
+  const url = resolveAbsoluteUrl(item.url || (item.slug ? `/${item.slug}/` : null), domain);
+
+  if (!title || !url) {
+    return null;
+  }
+
+  return {
+    id: item.id ?? null,
+    title,
+    slug: item.slug || null,
+    url,
+    image: resolveAbsoluteUrl(item.image, domain),
+    backdrop: null,
+    type: item.tipo || item.type || null,
+    score: null,
+    status: item.estado || item.status || null,
+    year: null,
+  };
+}
+
+function parseCatalogFromHtml(html, domain) {
+  const literal = extractVarLiteral(html, "animes");
+  if (!literal) {
+    return null;
+  }
+
+  let payload = null;
+  try {
+    payload = JSON.parse(literal);
+  } catch (_error) {
+    payload = safeEvaluate(`(${literal})`);
+  }
+
+  if (!payload || !Array.isArray(payload.data)) {
+    return null;
+  }
+
+  const results = payload.data
+    .map((item) => mapCatalogEntry(item, domain))
+    .filter(Boolean);
+
+  const currentPage = parseNumber(payload.current_page) || 1;
+  const lastPage = parseNumber(payload.last_page) || currentPage;
+
+  return {
+    results,
+    currentPage,
+    lastPage,
+    hasMore: Boolean(payload.next_page_url) || currentPage < lastPage,
+  };
+}
+
 function parseSearchResultsFromHtml(html, domain) {
   const $ = cheerio.load(html);
   const results = [];
@@ -794,8 +858,55 @@ async function getEpisodeLinks(urlCandidate, includeMegaRaw, excludeServersRaw) 
   };
 }
 
+async function getCatalog(page, genre) {
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const domain = DEFAULT_DOMAIN;
+
+  const requestedGenre =
+    typeof genre === "string" ? genre.trim().toLowerCase() : "";
+  const catalogGenre = CATALOG_GENRE_ALIASES[requestedGenre] || requestedGenre;
+
+  const params = new URLSearchParams({ p: String(pageNum) });
+  if (catalogGenre) {
+    params.set("genero", catalogGenre);
+  }
+
+  const catalogUrl = `https://${domain}/directorio?${params.toString()}`;
+  const html = await fetchHtml(catalogUrl);
+  const parsed = parseCatalogFromHtml(html, domain);
+
+  if (parsed) {
+    return {
+      success: true,
+      data: {
+        page: pageNum,
+        genre: genre || null,
+        results: parsed.results,
+        count: parsed.results.length,
+        hasMore: parsed.hasMore,
+      },
+      source: "directorio",
+    };
+  }
+
+  // Respaldo: parsear las tarjetas HTML si cambia el objeto `var animes`.
+  const results = parseSearchResultsFromHtml(html, domain);
+  return {
+    success: true,
+    data: {
+      page: pageNum,
+      genre: genre || null,
+      results,
+      count: results.length,
+      hasMore: results.length >= 20,
+    },
+    source: "html",
+  };
+}
+
 module.exports = {
   searchAnime,
   getAnimeInfo,
   getEpisodeLinks,
+  getCatalog,
 };

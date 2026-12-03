@@ -41,6 +41,7 @@ export const dom = {
   animeType: document.getElementById('anime-type'),
   animePoster: document.getElementById('anime-poster'),
   animeGenres: document.getElementById('anime-genres'),
+  animeStatus: document.getElementById('anime-status'),
   episodesGrid: document.getElementById('episodes-grid'),
 
   // Panel del reproductor

@@ -23,6 +23,16 @@
   --accent-blue: #0ea5e9;       /* Sky 500 (Acento Secundario) */
   --accent-blue-light: #e0f2fe; /* Sky 100 */
 
+  /* Estados del anime */
+  --success: #059669;
+  --success-light: #ecfdf5;
+  --warning: #d97706;
+  --warning-light: #fffbeb;
+  --danger: #dc2626;
+  --danger-light: #fef2f2;
+  --info: #0284c7;
+  --info-light: #e0f2fe;
+
   /* Sombras UI/UX Suaves y Naturales */
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.02);
   --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.04), 0 2px 4px -2px rgba(15, 23, 42, 0.03), 0 10px 15px -3px rgba(15, 23, 42, 0.03);
@@ -57,6 +67,16 @@
   --accent-indigo-light: rgba(99, 102, 241, 0.18);
   --accent-blue: #38bdf8;
   --accent-blue-light: rgba(56, 189, 248, 0.16);
+
+  /* Estados del anime */
+  --success: #34d399;
+  --success-light: rgba(52, 211, 153, 0.16);
+  --warning: #fbbf24;
+  --warning-light: rgba(251, 191, 36, 0.16);
+  --danger: #f87171;
+  --danger-light: rgba(248, 113, 113, 0.16);
+  --info: #38bdf8;
+  --info-light: rgba(56, 189, 248, 0.16);
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.35), 0 2px 4px -2px rgba(0, 0, 0, 0.3), 0 10px 15px -3px rgba(0, 0, 0, 0.25);
@@ -586,8 +606,8 @@ body {
 }
 
 :root[data-theme="dark"] .anime-card[data-url*="jkanime"] .card-badge {
-  background-color: rgba(8, 145, 178, 0.16);
-  color: #67e8f9;
+  background-color: rgba(8, 145, 178, 0.8);
+  color: #fff;
   border-color: rgba(8, 145, 178, 0.35);
 }
 
@@ -765,6 +785,61 @@ body {
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 22px;
+}
+
+.anime-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: var(--bg-tertiary);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: var(--transition-fast);
+}
+
+.anime-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.anime-status-ongoing {
+  background-color: var(--success-light);
+  color: var(--success);
+}
+
+.anime-status-concluido {
+  background-color: var(--info-light);
+  color: var(--info);
+}
+
+.anime-status-upcoming {
+  background-color: var(--warning-light);
+  color: var(--warning);
+}
+
+.anime-status-paused {
+  background-color: var(--accent-indigo-light);
+  color: var(--accent-indigo);
+}
+
+.anime-status-cancelled {
+  background-color: var(--danger-light);
+  color: var(--danger);
+}
+
+.anime-status-unknown {
+  background-color: var(--bg-tertiary);
+  color: var(--text-muted);
 }
 
 .genre-tag {

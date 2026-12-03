@@ -25,7 +25,7 @@ export const SUPPORTED_SERVER_KEYWORDS = [
 ];
 
 // Proveedor usado por defecto cuando no hay una selección explícita.
-export const DEFAULT_PROVIDER_ID = 'animeav1';
+export const DEFAULT_PROVIDER_ID = 'jkanime';
 
 // Etiqueta visible + slug que espera la API para cada género.
 export const GENRES = Object.freeze([

@@ -36,7 +36,7 @@ Si utilizas este código en proyectos, sitios web o aplicaciones, el **Core Engi
 | **AnimeFLV** | ✅ | ✅ | ✅ | ✅ | ✅ | Browser global compartido (sin zombies) |
 | **TioAnime** | ✅ | ✅ | ✅ | ❌ | ✅ | YourUpload recomendado |
 | **HentaiLA** | ✅ | ✅ | ✅ | ❌ | Parcial | SvelteKit, API `__data.json` |
-| **JKAnime** | ✅ | ✅ | ✅ | ❌ | ❌ | JKPlayer con cifrado fuerte |
+| **JKAnime** | ✅ | ✅ | ✅ | ✅ | ❌ | JKPlayer con cifrado fuerte |
 | **MonosChinos**| ✅ | ✅ | ✅ | ❌ | ✅ | Base64 decoding nativo |
 
 ### Servidores de Video Soportados
@@ -111,6 +111,7 @@ cp .env.example .env
 | `DEBUG_DOWNLOAD` | `false` | Logs detallados del motor de descarga |
 | `DEBUG_RESOLVER` | `false` | Logs detallados de resolución de streams |
 | `DEFAULT_ANIME_DOMAIN` | `animeav1.com` | Dominio de AnimeAV1 por defecto |
+| `DEFAULT_PROVIDER_ID` | `jkanime` | Proveedor principal del catálogo y fallback de `/info` |
 | `MAX_CONCURRENT_PAGES` | `2` | Máximo de páginas Puppeteer simultáneas |
 | `YTDLP_ENABLED` | `true` | Habilitar/deshabilitar yt-dlp como fallback |
 | `YTDLP_TIMEOUT_MS` | `8500` | Timeout para llamadas a yt-dlp |
@@ -435,7 +436,7 @@ Este apartado detalla las próximas fases de desarrollo, optimizaciones técnica
 - [ ] **Caché Distribuida (Redis)**: Implementar almacenamiento en caché temporal para catálogo, búsquedas y links.
 - [ ] **Decodificador JKAnime**: Ingeniería inversa al cifrado de JKPlayer para obtener MPs4 puros.
 - [ ] **Integración API Mega**: Implementar descarga nativa para servidores Mega con API keys.
-- [ ] **getCatalog para JKAnime / TioAnime**: Extender el catálogo dinámico a los demás proveedores.
+- [ ] **getCatalog para TioAnime**: Extender el catálogo dinámico al resto de proveedores.
 
 ### Fase 3: Experiencia de Usuario (Cypher Anime UI)
 Mejoras para la aplicación web orientadas a la retención de usuarios.

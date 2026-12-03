@@ -8,6 +8,11 @@ import { DEFAULT_PROVIDER_ID } from './config.js';
 // Respaldo local si el endpoint /providers no está disponible.
 const FALLBACK_PROVIDERS = [
   {
+    id: 'jkanime',
+    label: 'JKAnime',
+    capabilities: { search: true, info: true, episodes: true, catalog: true }
+  },
+  {
     id: 'animeav1',
     label: 'AnimeAV1',
     capabilities: { search: true, info: true, episodes: true, catalog: true }
@@ -16,11 +21,6 @@ const FALLBACK_PROVIDERS = [
     id: 'animeflv',
     label: 'AnimeFLV',
     capabilities: { search: true, info: true, episodes: true, catalog: true }
-  },
-  {
-    id: 'jkanime',
-    label: 'JKAnime',
-    capabilities: { search: true, info: true, episodes: true, catalog: false }
   },
   {
     id: 'tioanime',

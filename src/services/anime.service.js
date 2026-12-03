@@ -8,6 +8,7 @@ const tioanimeService = require("./tioanime.service");
 const monoschinosService = require("./monoschinos.service");
 
 const DEFAULT_ANIME_DOMAIN = process.env.DEFAULT_ANIME_DOMAIN || "animeav1.com";
+const DEFAULT_PROVIDER_ID = process.env.DEFAULT_PROVIDER_ID || "jkanime";
 
 const PROVIDERS = [
   {
@@ -118,7 +119,7 @@ function resolveProvider(selector) {
 }
 
 function getDefaultProvider() {
-  return PROVIDERS[0];
+  return findProviderById(DEFAULT_PROVIDER_ID) || PROVIDERS[0];
 }
 
 function listProviders() {
@@ -224,7 +225,7 @@ async function searchAnime(query, domainCandidate) {
 }
 
 async function getAnimeInfo(urlCandidate) {
-  const provider = findProviderForUrl(urlCandidate) || PROVIDERS[0];
+  const provider = findProviderForUrl(urlCandidate) || getDefaultProvider();
   if (!provider) {
     throw new ApiError(400, "Proveedor no soportado");
   }
@@ -241,7 +242,7 @@ async function getAnimeInfo(urlCandidate) {
 }
 
 async function getEpisodeLinks(urlCandidate, includeMega, excludeServers) {
-  const provider = findProviderForUrl(urlCandidate) || PROVIDERS[0];
+  const provider = findProviderForUrl(urlCandidate) || getDefaultProvider();
   if (!provider) {
     throw new ApiError(400, "Proveedor no soportado");
   }
