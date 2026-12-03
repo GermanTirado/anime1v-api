@@ -3,6 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8fafc">
+  <script>
+    (function () {
+      try {
+        var preference = localStorage.getItem('cypher-theme') || 'system';
+        var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme =
+          preference === 'dark' || (preference === 'system' && systemDark)
+            ? 'dark'
+            : 'light';
+      } catch (_error) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
   <title>Cypher Anime - Premium Streaming</title>
   <!-- SEO Meta Tags -->
   <meta name="description" content="Reproduce y transmite tu anime favorito en tiempo real en Cypher Anime, con calidad premium sin anuncios.">
@@ -30,6 +45,10 @@
         <a href="#" class="nav-item active" id="nav-home"><i class="fa-solid fa-house"></i> Inicio</a>
         <a href="#" class="nav-item" id="nav-popular"><i class="fa-solid fa-fire"></i> Tendencias</a>
       </nav>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar tema">
+        <i class="fa-solid fa-circle-half-stroke" id="theme-icon"></i>
+        <span class="theme-label" id="theme-label">Sistema</span>
+      </button>
       <div class="sidebar-footer">
         <p>&copy; 2026 Cypher Anime</p>
       </div>
@@ -45,6 +64,10 @@
           <input type="text" id="search-input" placeholder="Buscar anime en todos los proveedores..." autocomplete="off">
           <button id="search-btn"><i class="fa-solid fa-arrow-right"></i></button>
         </div>
+        <label class="provider-picker">
+          <i class="fa-solid fa-server"></i>
+          <select id="search-provider" class="provider-select" aria-label="Proveedor de búsqueda"></select>
+        </label>
       </section>
 
       <!-- Contenedores Dinámicos de Pantallas -->
@@ -53,8 +76,14 @@
         <!-- PANTALLA 1: INICIO / RESULTADOS DE BÚSQUEDA -->
         <section id="search-view" class="view-panel active">
           <div class="section-title">
-            <h2 id="view-title">Catálogo</h2>
-            <p id="view-subtitle">Explora el catálogo completo de anime</p>
+            <div>
+              <h2 id="view-title">Catálogo</h2>
+              <p id="view-subtitle">Explora el catálogo completo de anime</p>
+            </div>
+            <label class="provider-picker catalog-provider-picker">
+              <i class="fa-solid fa-database"></i>
+              <select id="catalog-provider" class="provider-select" aria-label="Proveedor del catálogo"></select>
+            </label>
           </div>
 
           <!-- Filtros de Género Generados por JavaScript -->

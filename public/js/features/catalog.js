@@ -3,7 +3,8 @@
    ========================================================================== */
 
 import { animeApi } from '../api.js';
-import { GENERES } from '../config.js';
+import { DEFAULT_PROVIDER_ID, getGenreLabel } from '../config.js';
+import { getProviderLabel } from '../providers.js';
 import { state } from '../state.js';
 import { appendAnimeCards } from '../ui/cards.js';
 import { dom } from '../ui/dom.js';
@@ -14,20 +15,21 @@ import { setActiveGenre, setActiveNav, setViewHeader, showView } from '../ui/vie
 const catalogState = {
   page: 1,
   genre: '',
+  provider: '',
   title: 'Catálogo',
   subtitle: 'Explora el catálogo completo de anime',
+  isLoading: false,
   isLoadingMore: false,
   hasMorePages: true,
 };
 
 let infiniteObserver = null;
+let catalogRequestId = 0;
 
 function updateCatalogHeader() {
   if (catalogState.genre) {
-    const label =
-      catalogState.genre.charAt(0).toUpperCase() + catalogState.genre.slice(1);
     setViewHeader(
-      `Género: ${label}`,
+      `Género: ${getGenreLabel(catalogState.genre)}`,
       'Explorando el catálogo filtrado por género'
     );
     return;
@@ -36,11 +38,29 @@ function updateCatalogHeader() {
   setViewHeader(catalogState.title, catalogState.subtitle);
 }
 
+function getCatalogRequestParams() {
+  return {
+    page: catalogState.page,
+    genre: catalogState.genre,
+    provider: catalogState.provider,
+  };
+}
+
+function renderCatalogResults(responseData) {
+  appendAnimeCards(
+    responseData.data.results,
+    responseData.providerLabel || getProviderLabel(catalogState.provider)
+  );
+}
+
 /**
- * Carga (o recarga) el catálogo con la página y el género actuales.
+ * Carga (o recarga) el catálogo con la página, género y proveedor actuales.
  * @param {{ reset?: boolean }} options
  */
 export async function loadCatalog({ reset = true } = {}) {
+  const requestId = ++catalogRequestId;
+  catalogState.isLoading = true;
+
   state.viewMode = 'catalog';
   showView('search');
   updateCatalogHeader();
@@ -52,17 +72,23 @@ export async function loadCatalog({ reset = true } = {}) {
   }
 
   try {
-    const responseData = await animeApi.getCatalog({
-      page: catalogState.page,
-      genre: catalogState.genre,
-    });
+    const responseData = await animeApi.getCatalog(getCatalogRequestParams());
+
+    // Ignora respuestas obsoletas si el usuario cambió de género o proveedor.
+    if (requestId !== catalogRequestId) return;
+
+    // Si el backend tuvo que usar un proveedor de respaldo, reflejarlo en la UI.
+    if (responseData.provider && responseData.provider !== catalogState.provider) {
+      catalogState.provider = responseData.provider;
+      dom.catalogProvider.value = responseData.provider;
+    }
 
     if (reset) {
       dom.resultsGrid.innerHTML = '';
     }
 
     if (responseData.success && responseData.data?.results?.length > 0) {
-      appendAnimeCards(responseData.data.results, 'AnimeAV1');
+      renderCatalogResults(responseData);
       catalogState.hasMorePages = responseData.data.hasMore;
 
       if (catalogState.hasMorePages) {
@@ -78,31 +104,39 @@ export async function loadCatalog({ reset = true } = {}) {
       hideScrollSentinel();
     }
   } catch (err) {
+    if (requestId !== catalogRequestId) return;
+
     console.error('Error al cargar catálogo:', err);
     if (reset) {
       renderErrorView();
     }
     hideScrollSentinel();
+  } finally {
+    if (requestId === catalogRequestId) {
+      catalogState.isLoading = false;
+    }
   }
 }
 
 async function loadMoreCatalog() {
-  if (catalogState.isLoadingMore || !catalogState.hasMorePages) return;
+  if (catalogState.isLoading || catalogState.isLoadingMore || !catalogState.hasMorePages) {
+    return;
+  }
 
+  const requestId = catalogRequestId;
   catalogState.isLoadingMore = true;
   catalogState.page += 1;
   appendGridSkeletons(4);
 
   try {
-    const responseData = await animeApi.getCatalog({
-      page: catalogState.page,
-      genre: catalogState.genre,
-    });
+    const responseData = await animeApi.getCatalog(getCatalogRequestParams());
+
+    if (requestId !== catalogRequestId) return;
 
     removeGridSkeletons();
 
     if (responseData.success && responseData.data?.results?.length > 0) {
-      appendAnimeCards(responseData.data.results, 'AnimeAV1');
+      renderCatalogResults(responseData);
       catalogState.hasMorePages = responseData.data.hasMore;
     } else {
       catalogState.hasMorePages = false;
@@ -112,6 +146,8 @@ async function loadMoreCatalog() {
       hideScrollSentinel();
     }
   } catch (err) {
+    if (requestId !== catalogRequestId) return;
+
     console.error('Error al cargar más catálogo:', err);
     removeGridSkeletons();
     catalogState.hasMorePages = false;
@@ -131,6 +167,7 @@ function setupInfiniteScroll() {
       for (const entry of entries) {
         if (
           entry.isIntersecting &&
+          !catalogState.isLoading &&
           !catalogState.isLoadingMore &&
           catalogState.hasMorePages &&
           state.viewMode === 'catalog'
@@ -145,10 +182,14 @@ function setupInfiniteScroll() {
   infiniteObserver.observe(dom.scrollSentinel);
 }
 
-function handleGenreSelect(genre) {
-  // "Todos" equivale a no filtrar: se envía el catálogo sin parámetro de género.
-  catalogState.genre = genre === GENERES.ALL ? '' : genre;
-  setActiveGenre(genre);
+function handleGenreSelect(genreSlug) {
+  catalogState.genre = genreSlug;
+  setActiveGenre(genreSlug);
+  loadCatalog({ reset: true });
+}
+
+function handleCatalogProviderChange() {
+  catalogState.provider = dom.catalogProvider.value;
   loadCatalog({ reset: true });
 }
 
@@ -157,7 +198,7 @@ function applyCatalogPreset({ title, subtitle, navId }) {
   catalogState.title = title;
   catalogState.subtitle = subtitle;
   setActiveNav(navId);
-  setActiveGenre(GENERES.ALL);
+  setActiveGenre('');
   loadCatalog({ reset: true });
 }
 
@@ -165,7 +206,7 @@ export function showCatalogHome() {
   applyCatalogPreset({
     title: 'Catálogo',
     subtitle: 'Explora el catálogo completo de anime',
-    navId: 'home',
+    navId: 'home'
   });
 }
 
@@ -178,8 +219,12 @@ export function showCatalogTrending() {
 }
 
 export function initCatalog() {
+  catalogState.provider =
+    dom.catalogProvider.value || DEFAULT_PROVIDER_ID;
+
   renderGenreFilters(handleGenreSelect);
-  setActiveGenre(GENERES.ALL);
+  setActiveGenre('');
   setupInfiniteScroll();
+  dom.catalogProvider.addEventListener('change', handleCatalogProviderChange);
   loadCatalog({ reset: true });
 }

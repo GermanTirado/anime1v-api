@@ -3,15 +3,11 @@
    ========================================================================== */
 
 import { animeApi } from '../api.js';
+import { getProviderLabel } from '../providers.js';
 import { state } from '../state.js';
 import { appendAnimeCards } from '../ui/cards.js';
 import { dom } from '../ui/dom.js';
-import {
-  hideScrollSentinel,
-  renderErrorView,
-  renderNoResults,
-  showGridSkeletons,
-} from '../ui/feedback.js';
+import { hideScrollSentinel, renderErrorView, renderNoResults, showGridSkeletons } from '../ui/feedback.js';
 import { setViewHeader, showView } from '../ui/views.js';
 
 /**
@@ -24,18 +20,23 @@ export async function performSearch(query = '') {
 
   state.viewMode = 'search';
   showView('search');
+
+  const providerId = dom.searchProvider.value;
   setViewHeader(
     `Buscando "${q}"`,
-    'Consultando todos los proveedores simultáneamente...'
+    providerId
+      ? `Consultando ${getProviderLabel(providerId)}...`
+      : 'Consultando todos los proveedores simultáneamente...'
   );
   showGridSkeletons();
   hideScrollSentinel();
 
   try {
-    const responseData = await animeApi.search(q);
+    const responseData = await animeApi.search(q, providerId);
 
     if (responseData.success && responseData.data?.results?.length > 0) {
-      const providerLabel = responseData.source || 'Multi';
+      const providerLabel =
+        responseData.providerLabel || (providerId ? getProviderLabel(providerId) : 'Multi');
       setViewHeader(
         `Buscando "${q}"`,
         `${responseData.data.count} resultados encontrados (vía ${providerLabel})`

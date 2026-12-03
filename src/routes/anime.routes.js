@@ -45,6 +45,18 @@ router.get(
   })
 );
 
+router.get(
+  "/providers",
+  asyncHandler(async (_req, res) => {
+    res.status(200).json({
+      success: true,
+      data: {
+        providers: animeService.listProviders(),
+      }
+    });
+  })
+);
+
 router.use(requireApiKey, dailyRateLimit);
 
 router.get(
@@ -82,36 +94,38 @@ router.get(
 router.get(
   "/catalog",
   asyncHandler(async (req, res) => {
-    const provider = req.query.provider || req.query.domain;
-    let service;
-    if (provider === "animeflv") {
-      service = require("../services/animeflv.service");
-    } else if (provider === "jkanime") {
-      service = require("../services/jkanime.service");
-    } else if (provider === "tioanime") {
-      service = require("../services/tioanime.service");
-    } else if (provider === "monoschinos") {
-      service = require("../services/monoschinos.service");
-    } else if (provider === "hentaila") {
-      service = require("../services/hentaila.service");
-    } else {
-      service = require("../services/animeav1.service");
+    const requestedProvider = req.query.provider || req.query.domain;
+    const resolvedProvider = animeService.resolveProvider(requestedProvider);
+    let provider = resolvedProvider || animeService.getDefaultProvider();
+    let usedFallback = Boolean(requestedProvider && !resolvedProvider);
+
+    if (typeof provider.service.getCatalog !== "function") {
+      console.log(
+        `[ANIME CATALOG] Selected provider ${provider.id} does not support getCatalog. Falling back to AnimeAV1.`
+      );
+      provider = animeService.getDefaultProvider();
+      usedFallback = true;
     }
 
-    if (typeof service.getCatalog !== "function") {
-      console.log(`[ANIME CATALOG] Selected provider ${provider} does not support getCatalog. Falling back to AnimeAV1.`);
-      service = require("../services/animeav1.service");
-    }
+    const response = await provider.service.getCatalog(req.query.page, req.query.genre);
 
-    const response = await service.getCatalog(req.query.page, req.query.genre);
-    
     if (response && response.data && Array.isArray(response.data.results)) {
-      response.data.results.forEach(item => {
+      response.data.results.forEach((item) => {
         if (item.url) item.slug = item.url;
-        item.provider = provider || "animeav1";
+        item.provider = provider.label;
+        item.providerId = provider.id;
       });
     }
-    
+
+    if (response) {
+      response.provider = provider.id;
+      response.providerLabel = provider.label;
+      if (usedFallback) {
+        response.requestedProvider = requestedProvider;
+        response.fallback = true;
+      }
+    }
+
     res.status(200).json(response);
   })
 );

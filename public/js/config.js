@@ -10,7 +10,7 @@ export const HLS_CONFIG = {
   enableWorker: true,
   manifestLoadingMaxRetry: 3,
   levelLoadingMaxRetry: 3,
-  fragLoadingMaxRetry: 3,
+  fragLoadingMaxRetry: 3
 };
 
 // Servidores que tienen resolutor nativo en el backend.
@@ -20,24 +20,38 @@ export const SUPPORTED_SERVER_KEYWORDS = [
   'tape',
   'playnix',
   'medix',
-  'awish',
+  'awish'
 ];
 
-export const GENERES = Object.freeze({
-  ALL: 'Todos',
-  ACCION: 'Acción',
-  AVENTURA: 'Aventura',
-  COMEDIA: 'Comedia',
-  DRAMA: 'Drama',
-  FANTASIA: 'Fantasía',
-  ROMANCE: 'Romance',
-  SCI_FI: 'Sci-Fi',
-  SOBRENATURAL: 'Sobrenatural',
-  SHOUNEN: 'Shounen',
-  SEINEN: 'Seinen',
-  MECHA: 'Mecha',
-  TERROR: 'Terror',
-  MISTERIO: 'Misterio',
-  RECUENTOS_DE_LA_VIDA: 'Recuentos',
-  ECCHI: 'Ecchi',
-});
+// Proveedor usado por defecto cuando no hay una selección explícita.
+export const DEFAULT_PROVIDER_ID = 'animeav1';
+
+// Etiqueta visible + slug que espera la API para cada género.
+export const GENRES = Object.freeze([
+  { label: 'Todos', slug: '' },
+  { label: 'Acción', slug: 'accion' },
+  { label: 'Aventura', slug: 'aventura' },
+  { label: 'Comedia', slug: 'comedia' },
+  { label: 'Drama', slug: 'drama' },
+  { label: 'Fantasía', slug: 'fantasia' },
+  { label: 'Romance', slug: 'romance' },
+  { label: 'Ciencia ficción', slug: 'ciencia-ficcion' },
+  { label: 'Sobrenatural', slug: 'sobrenatural' },
+  { label: 'Shounen', slug: 'shounen' },
+  { label: 'Seinen', slug: 'seinen' },
+  { label: 'Mecha', slug: 'mecha' },
+  { label: 'Terror', slug: 'terror' },
+  { label: 'Misterio', slug: 'misterio' },
+  { label: 'Recuentos', slug: 'recuentos-de-la-vida' },
+  { label: 'Ecchi', slug: 'ecchi' }
+]);
+
+/**
+ * Devuelve la etiqueta visible de un género a partir de su slug.
+ * @param {string} slug
+ * @returns {string}
+ */
+export function getGenreLabel(slug) {
+  const genre = GENRES.find((item) => item.slug === slug);
+  return genre ? genre.label : slug;
+}

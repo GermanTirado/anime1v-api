@@ -14,37 +14,37 @@ const PROVIDERS = [
     id: "animeav1",
     label: "AnimeAV1",
     domains: [DEFAULT_ANIME_DOMAIN, "animeav1.com", "www.animeav1.com"],
-    service: animeav1Service,
+    service: animeav1Service
   },
   {
     id: "jkanime",
     label: "JKAnime",
     domains: ["jkanime.net", "www.jkanime.net"],
-    service: jkanimeService,
+    service: jkanimeService
   },
   {
     id: "animeflv",
     label: "AnimeFLV",
     domains: ["animeflv.net", "www.animeflv.net", "www4.animeflv.net"],
-    service: animeflvService,
+    service: animeflvService
   },
   {
     id: "hentaila",
     label: "HentaiLA",
     domains: ["hentaila.com", "www.hentaila.com"],
-    service: hentailaService,
+    service: hentailaService
   },
   {
     id: "tioanime",
     label: "TioAnime",
     domains: ["tioanime.com", "www.tioanime.com"],
-    service: tioanimeService,
+    service: tioanimeService
   },
   {
     id: "monoschinos",
     label: "MonosChinos",
     domains: ["monoschinos2.com", "www.monoschinos2.com"],
-    service: monoschinosService,
+    service: monoschinosService
   },
 ];
 
@@ -113,6 +113,28 @@ function findProviderForUrl(urlCandidate) {
   }
 }
 
+function resolveProvider(selector) {
+  return findProviderById(selector) || findProviderByDomain(selector) || null;
+}
+
+function getDefaultProvider() {
+  return PROVIDERS[0];
+}
+
+function listProviders() {
+  return PROVIDERS.map((provider) => ({
+    id: provider.id,
+    label: provider.label,
+    domains: [...new Set(provider.domains)],
+    capabilities: {
+      search: typeof provider.service.searchAnime === "function",
+      info: typeof provider.service.getAnimeInfo === "function",
+      episodes: typeof provider.service.getEpisodeLinks === "function",
+      catalog: typeof provider.service.getCatalog === "function"
+    }
+  }));
+}
+
 async function searchAnime(query, domainCandidate) {
   const forcedProvider = findProviderByDomain(domainCandidate) || findProviderById(domainCandidate);
 
@@ -127,6 +149,8 @@ async function searchAnime(query, domainCandidate) {
     return {
       ...result,
       source: result?.source || forcedProvider.id,
+      provider: forcedProvider.id,
+      providerLabel: forcedProvider.label
     };
   }
 
@@ -212,7 +236,7 @@ async function getAnimeInfo(urlCandidate) {
   }
   return {
     ...result,
-    source: result?.source || provider.id,
+    source: result?.source || provider.id
   };
 }
 
@@ -225,7 +249,7 @@ async function getEpisodeLinks(urlCandidate, includeMega, excludeServers) {
   const result = await provider.service.getEpisodeLinks(urlCandidate, includeMega, excludeServers);
   return {
     ...result,
-    source: result?.source || provider.id,
+    source: result?.source || provider.id
   };
 }
 
@@ -233,4 +257,7 @@ module.exports = {
   searchAnime,
   getAnimeInfo,
   getEpisodeLinks,
+  listProviders,
+  resolveProvider,
+  getDefaultProvider
 };

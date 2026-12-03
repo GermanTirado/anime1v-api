@@ -4,7 +4,10 @@
 
 import { initCatalog, showCatalogHome, showCatalogTrending } from './features/catalog.js';
 import { performSearch } from './features/search.js';
+import { getProviderLabel, loadProviders } from './providers.js';
 import { dom } from './ui/dom.js';
+import { populateCatalogProviderSelect, populateSearchProviderSelect } from './ui/provider-select.js';
+import { initTheme } from './ui/theme.js';
 import { showView } from './ui/views.js';
 
 function bindNavigation() {
@@ -39,11 +42,24 @@ function bindSearch() {
       performSearch(dom.searchInput.value);
     }
   });
+
+  dom.searchProvider.addEventListener('change', () => {
+    const providerId = dom.searchProvider.value;
+    dom.searchInput.placeholder = providerId
+      ? `Buscar en ${getProviderLabel(providerId)}...`
+      : 'Buscar anime en todos los proveedores...';
+  });
 }
 
-function init() {
+async function init() {
+  initTheme();
   bindSearch();
   bindNavigation();
+
+  await loadProviders();
+  populateSearchProviderSelect(dom.searchProvider);
+  populateCatalogProviderSelect(dom.catalogProvider);
+
   initCatalog();
 }
 

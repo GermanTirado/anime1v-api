@@ -6,11 +6,18 @@ export const dom = {
   // Búsqueda
   searchInput: document.getElementById('search-input'),
   searchBtn: document.getElementById('search-btn'),
+  searchProvider: document.getElementById('search-provider'),
   resultsGrid: document.getElementById('results-grid'),
   genreFilters: document.getElementById('genre-filters'),
+  catalogProvider: document.getElementById('catalog-provider'),
   scrollSentinel: document.getElementById('scroll-sentinel'),
   viewTitle: document.getElementById('view-title'),
   viewSubtitle: document.getElementById('view-subtitle'),
+
+  // Tema
+  themeToggle: document.getElementById('theme-toggle'),
+  themeIcon: document.getElementById('theme-icon'),
+  themeLabel: document.getElementById('theme-label'),
 
   // Vistas (SPA)
   views: {
@@ -45,5 +52,5 @@ export const dom = {
   playerPrevBtn: document.getElementById('player-prev-btn'),
   playerCatalogBtn: document.getElementById('player-catalog-btn'),
   playerExternalBtn: document.getElementById('player-external-btn'),
-  playerNextBtn: document.getElementById('player-next-btn'),
+  playerNextBtn: document.getElementById('player-next-btn')
 };

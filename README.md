@@ -66,13 +66,14 @@ Si utilizas este código en proyectos, sitios web o aplicaciones, el **Core Engi
 
 - **Multi-Proveedor**: AnimeAV1, AnimeFLV, TioAnime, HentaiLA, JKAnime, MonosChinos — búsqueda unificada en paralelo.
 - **Búsqueda Concurrente**: Motor con `Promise.all` para consultar todos los proveedores al mismo tiempo.
-- **Catálogo Multi-Proveedor**: El endpoint `/catalog` soporta el parámetro `provider` para servir listados de AnimeAV1, AnimeFLV y otros proveedores en tiempo real.
+- **Catálogo Multi-Proveedor**: El endpoint `/catalog` soporta `provider` para AnimeAV1 y AnimeFLV; si el proveedor no soporta catálogo, hace fallback a AnimeAV1 y lo indica en la respuesta.
+- **UI Multi-Proveedor y Tema**: Selectores de proveedor en búsqueda y catálogo, filtros por slug real y tema claro / oscuro / sistema con persistencia.
 - **Poster Autogenerado (AnimeAV1)**: Si el scraper no detecta un campo de imagen en la respuesta, se construye automáticamente la URL desde el CDN de AnimeAV1 (`https://cdn.animeav1.com/covers/{id}.jpg`).
 - **Resolución de Streams en Paralelo**: El endpoint `/resolve` ejecuta todos los servidores de video al mismo tiempo con `Promise.any`, entregando el primero que resuelva sin esperar a los demás.
 - **Browser Global Singleton (Puppeteer)**: Una única instancia compartida de Chromium con semáforo de concurrencia (`MAX_CONCURRENT_PAGES`), eliminando procesos zombie y reduciendo el consumo de RAM.
 - **Resolutores Modulares de Video**: Extractores dedicados de alta velocidad para StreamWish, StreamTape, VOE, VidHide, Doodstream, Mixdrop, Dropload, Hqq/Netu y más.
 - **Soporte yt-dlp**: Integración opcional de `yt-dlp` como resolver de fallback de alta velocidad para servidores compatibles.
-- **Image Proxy sin Auth**: El endpoint `/image-proxy` está disponible sin API Key para que el frontend pueda cargar portadas directamente sin consumir cuota.
+- **Image Proxy y Proveedores sin Auth**: `/image-proxy` y `/providers` están disponibles sin API Key para que el frontend cargue portadas y construya sus selectores sin consumir cuota.
 - **Slug en Resultados**: Las búsquedas e info devuelven el campo `slug` con la URL del proveedor, listo para usar en la UI.
 - **Puppeteer Anti-Bot**: Resuelve páginas con protección JavaScript (Cloudflare, fingerprinting, SvelteKit).
 - **Filtro Anti-Fake**: Detecta y rechaza videos falsos (Big Buck Bunny, test-videos, placeholders).
@@ -158,7 +159,7 @@ node descargador.js
 
 ## Documentación de Endpoints
 
-Todos los endpoints (excepto `/image-proxy`) requieren autenticación mediante:
+Todos los endpoints (excepto `/image-proxy` y `/providers`) requieren autenticación mediante:
 - Header: `X-API-Key: <tu-clave>`
 - Query param: `?apiKey=<tu-clave>`
 
@@ -190,10 +191,10 @@ GET /api/v1/anime/catalog?page=1&provider=animeflv&genre=accion
 ```
 Parámetros:
 - `page` — Número de página (default: `1`)
-- `provider` — Proveedor: `animeav1` (default), `animeflv`, `jkanime`, `tioanime`, `monoschinos`, `hentaila`
-- `genre` — Filtro de género (opcional, soporte según proveedor)
+- `provider` — Proveedor: `animeav1` (default), `animeflv`. Los proveedores sin soporte de catálogo hacen fallback a AnimeAV1 y la respuesta lo indica con `fallback: true` y `requestedProvider`.
+- `genre` — Filtro de género (opcional, soporte según proveedor). Usa slugs reales, no etiquetas: `accion`, `aventura`, `comedia`, `drama`, `fantasia`, `romance`, `ciencia-ficcion`, `sobrenatural`, `shounen`, `seinen`, `mecha`, `terror`, `misterio`, `recuentos-de-la-vida`, `ecchi`.
 
-Respuesta incluye `slug`, `url`, `image`, `provider` y `hasMore` por resultado.
+Respuesta incluye `slug`, `url`, `image`, `provider`, `providerId` y `hasMore` por resultado. La respuesta raíz incluye `provider`, `providerLabel` y, si aplicó, `fallback`.
 
 ---
 
@@ -237,7 +238,32 @@ Devuelve la imagen en stream directo. No requiere API Key. Ideal para uso en `<i
 
 ---
 
-### 7. Descarga
+### 7. Proveedores Disponibles (Sin autenticación)
+```http
+GET /api/v1/anime/providers
+```
+Devuelve la lista de proveedores con sus dominios y capacidades:
+
+```json
+{
+  "success": true,
+  "data": {
+    "providers": [
+      {
+        "id": "animeav1",
+        "label": "AnimeAV1",
+        "domains": ["animeav1.com"],
+        "capabilities": { "search": true, "info": true, "episodes": true, "catalog": true }
+      }
+    ]
+  }
+}
+```
+La UI usa este endpoint para construir los selectores y saber qué proveedores soportan catálogo.
+
+---
+
+### 8. Descarga
 ```http
 POST /api/v1/anime/download
 Content-Type: application/json
@@ -251,20 +277,25 @@ Content-Type: application/json
 }
 ```
 
-### 8. Estado de Descarga
+### 9. Estado de Descarga
 ```http
 GET /api/v1/anime/download/:id
 ```
 
-### 9. Descarga por Lote
+### 10. Descarga por Lote
 ```http
-POST /api/v1/anime/batch
+POST /api/v1/anime/batch-download
 
 {
   "animeUrl": "https://proveedor.com/media/slug",
   "episodes": [1, 2, 3],
   "variant": "SUB"
 }
+```
+
+### 11. Estado de Descarga por Lote
+```http
+GET /api/v1/anime/batch/:id
 ```
 
 ---
@@ -343,13 +374,16 @@ anime1v-api/
 │   ├── styles.css           # ⭐ Estilos de la interfaz
 │   └── js/
 │       ├── app.js           # ⭐ Bootstrap: eventos globales e inicialización
-│       ├── config.js        # ⭐ Constantes de API, géneros, HLS y servidores
+│       ├── config.js        # ⭐ Constantes de API, géneros (etiqueta + slug), HLS y servidores
 │       ├── state.js         # ⭐ Estado compartido de la SPA
 │       ├── api.js           # ⭐ Cliente HTTP centralizado
+│       ├── providers.js     # ⭐ Proveedores y capacidades (con respaldo local)
 │       ├── ui/
 │       │   ├── dom.js       # ⭐ Caché de elementos del DOM
 │       │   ├── views.js     # ⭐ Cambio de vistas, navegación y filtro activo
 │       │   ├── genre-filters.js  # ⭐ Generación de chips de género
+│       │   ├── provider-select.js # ⭐ Selectores de proveedor (búsqueda y catálogo)
+│       │   ├── theme.js     # ⭐ Tema claro / oscuro / sistema con persistencia
 │       │   ├── feedback.js  # ⭐ Skeletons, errores, loader y sentinel
 │       │   └── cards.js     # ⭐ Tarjetas de anime
 │       ├── features/
@@ -394,11 +428,41 @@ Este apartado detalla las próximas fases de desarrollo, optimizaciones técnica
 ### Fase 3: Experiencia de Usuario (Cypher Anime UI)
 Mejoras para la aplicación web orientadas a la retención de usuarios.
 
-- [ ] **Persistencia Local**: Guardar progreso de visualización de episodios y lista de "Favoritos" en LocalStorage / IndexedDB.
-- [ ] **Reanudación de Reproducción**: Detectar el minuto exacto donde se dejó un episodio y permitir continuarlo.
-- [ ] **Modo Teatro y Dark Theme Completo**: Agregar toggle para oscurecer el sitio alrededor del reproductor.
+#### 3.1 Base y correcciones ✅
+- [x] **Tema claro / oscuro / sistema**: Selector con persistencia en `localStorage` y aplicación temprana para evitar el flash.
+- [x] **Slugs reales de género**: La UI envía `accion`, `ciencia-ficcion`, `recuentos-de-la-vida`, etc. en lugar de etiquetas con acentos.
+- [x] **Selector de proveedor**: Búsqueda en todos o en un proveedor concreto; catálogo limitado a proveedores con soporte real.
+- [x] **Endpoint `/providers`**: Lista centralizada de proveedores y capacidades (`search`, `info`, `episodes`, `catalog`) con respaldo local en la UI.
+- [x] **Etiquetado correcto de proveedor**: Las tarjetas muestran el proveedor real y el catálogo refleja los fallbacks del backend.
+- [x] **Navegación robusta del catálogo**: Se ignoran respuestas obsoletas al cambiar de género o proveedor rápidamente.
+
+#### 3.2 Reproducción
+- [ ] **Selector SUB / DUB**: Usar `servers.sub` y `servers.dub` del endpoint `/episode` y recordar la preferencia.
+- [ ] **Deep links**: Rutas con hash para búsqueda, detalle, episodio y descargas; soporte de atrás/adelante.
+- [ ] **Controles de reproductor**: Atajos de teclado, Picture-in-Picture, velocidad y reintento de servidor.
+- [ ] **Auto-siguiente**: Reproducir el siguiente episodio con cuenta atrás.
+
+#### 3.3 Biblioteca personal
+- [ ] **Continuar viendo**: Guardar progreso, episodio y variante en LocalStorage / IndexedDB.
+- [ ] **Favoritos / Mi lista**: Colección personal visible desde la navegación.
+- [ ] **Historial de episodios**: Últimos reproducidos con acceso rápido.
+
+#### 3.4 Descargas
+- [ ] **Descarga individual**: Modal con variante, servidor preferido y calidad.
+- [ ] **Panel de descargas**: Progreso, servidor actual, tamaño, errores y enlace final.
+- [ ] **Descarga por lote**: Selección de episodios y seguimiento agregado.
+- [ ] **Seguimiento eficiente**: SSE o polling con backoff para no agotar el límite diario.
+
+#### 3.5 Calidad, accesibilidad y pruebas
+- [ ] **Tendencias reales**: Ordenar por popularidad en lugar de usar la página 1 del catálogo.
+- [ ] **Toasts y errores con reintento**: Mensajes claros para rate limit, timeouts y fallos de proveedor.
+- [ ] **Accesibilidad**: Foco visible, ARIA, contraste AA y navegación por teclado.
+- [ ] **Tests E2E**: Flujos principales con API mockeada en CI.
 
 ### Fase 4: Nuevas Fronteras (Largo Plazo)
+- [ ] **Proxy BFF**: Ocultar la API Key del navegador y centralizar las llamadas al backend.
+- [ ] **Caché de catálogo y búsqueda**: TTL configurable para reducir scraping repetido.
+- [ ] **SSE para descargas**: Sustituir el polling por eventos en tiempo real.
 - [ ] **Soporte Manga**: Extender la API base para raspar y leer capítulos de manga (ej. TMO).
 - [ ] **Dockerización Avanzada**: Despliegue en 1-click mediante docker-compose con clúster Redis integrado y balanceador NGINX.
 - [ ] **Aplicación PWA**: Configurar Service Workers y un manifest para que la UI funcione como aplicación nativa en dispositivos móviles.
