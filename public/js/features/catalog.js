@@ -4,6 +4,7 @@
 
 import { animeApi } from '../api.js';
 import { DEFAULT_PROVIDER_ID, getGenreLabel } from '../config.js';
+import { replaceHash, routes } from '../navigation.js';
 import { getProviderLabel } from '../providers.js';
 import { state } from '../state.js';
 import { appendAnimeCards } from '../ui/cards.js';
@@ -185,28 +186,47 @@ function setupInfiniteScroll() {
 function handleGenreSelect(genreSlug) {
   catalogState.genre = genreSlug;
   setActiveGenre(genreSlug);
+  setActiveNav('home');
+  replaceHash(
+    routes.home({
+      genre: genreSlug,
+      provider: catalogState.provider,
+    })
+  );
   loadCatalog({ reset: true });
 }
 
 function handleCatalogProviderChange() {
   catalogState.provider = dom.catalogProvider.value;
+  replaceHash(
+    routes.home({
+      genre: catalogState.genre,
+      provider: catalogState.provider,
+    })
+  );
   loadCatalog({ reset: true });
 }
 
-function applyCatalogPreset({ title, subtitle, navId }) {
-  catalogState.genre = '';
+function applyCatalogPreset({ title, subtitle, navId, genre = '' }) {
+  catalogState.genre = genre;
   catalogState.title = title;
   catalogState.subtitle = subtitle;
   setActiveNav(navId);
-  setActiveGenre('');
+  setActiveGenre(genre);
   loadCatalog({ reset: true });
 }
 
-export function showCatalogHome() {
+export function showCatalogHome({ genre = '', provider = '' } = {}) {
+  if (provider) {
+    catalogState.provider = provider;
+    dom.catalogProvider.value = provider;
+  }
+
   applyCatalogPreset({
     title: 'Catálogo',
     subtitle: 'Explora el catálogo completo de anime',
-    navId: 'home'
+    navId: 'home',
+    genre,
   });
 }
 
@@ -226,5 +246,5 @@ export function initCatalog() {
   setActiveGenre('');
   setupInfiniteScroll();
   dom.catalogProvider.addEventListener('change', handleCatalogProviderChange);
-  loadCatalog({ reset: true });
+  // La carga inicial la decide el router según el hash de la URL.
 }

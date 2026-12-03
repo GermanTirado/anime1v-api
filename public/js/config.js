@@ -20,7 +20,8 @@ export const SUPPORTED_SERVER_KEYWORDS = [
   'tape',
   'playnix',
   'medix',
-  'awish'
+  'awish',
+  'zilla'
 ];
 
 // Proveedor usado por defecto cuando no hay una selección explícita.

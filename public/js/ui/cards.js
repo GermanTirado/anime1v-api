@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import { animeApi } from '../api.js';
-import { loadAnimeDetail } from '../features/detail.js';
+import { navigate, routes } from '../navigation.js';
 import { escapeHtml } from '../utils/html.js';
 import { dom } from './dom.js';
 
@@ -40,7 +40,7 @@ export function appendAnimeCards(results, providerLabel = '') {
     `;
 
     card.addEventListener('click', () => {
-      loadAnimeDetail(anime.url);
+      navigate(routes.anime(anime.url));
     });
 
     dom.resultsGrid.appendChild(card);

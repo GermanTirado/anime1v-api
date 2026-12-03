@@ -426,6 +426,17 @@ async function resolveEmbedUrl(url, parentUrl = null) {
     throw new Error("No se pudo resolver enlace directo en MP4Upload");
   }
 
+  // Zilla expone el HLS directamente a partir del id del reproductor.
+  // Evita cargar su iframe (anuncios, Cloudflare y controles ajenos).
+  if (/zilla-networks/i.test(host)) {
+    const match = pathname.match(/\/play\/([a-f0-9]{32})/i);
+    if (match) {
+      const hlsUrl = `https://player.zilla-networks.com/m3u8/${match[1]}`;
+      debugLog("resolveEmbed", "Zilla HLS URL", hlsUrl);
+      return hlsUrl;
+    }
+  }
+
   // 2.5. yt-dlp High-Speed Resolver
   if (ytdlpResolver.isAvailable) {
     const ytdlpResolved = await ytdlpResolver.extractWithYtdlp(url, referer);

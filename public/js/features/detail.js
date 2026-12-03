@@ -3,18 +3,24 @@
    ========================================================================== */
 
 import { animeApi } from '../api.js';
+import { navigate, routes } from '../navigation.js';
 import { state } from '../state.js';
 import { dom } from '../ui/dom.js';
 import { showView } from '../ui/views.js';
 import { escapeHtml } from '../utils/html.js';
-import { playEpisode } from './episode.js';
 
 /**
  * Carga la información del anime y la pinta en el panel de detalle.
  * @param {string} animeUrl
+ * @param {{ show?: boolean }} options
  */
-export async function loadAnimeDetail(animeUrl) {
-  showView('detail');
+export async function loadAnimeDetail(animeUrl, { show = true } = {}) {
+  if (show) {
+    showView('detail');
+  }
+
+  state.currentAnimeUrl = animeUrl;
+  state.currentAnimeData = null;
 
   dom.animeTitle.textContent = 'Cargando detalles...';
   dom.animeDescription.textContent =
@@ -83,7 +89,13 @@ function renderAnimeDetail(data) {
       btn.innerHTML = `<i class="fa-solid fa-play" style="font-size:12px; margin-right:4px;"></i> Ep ${escapeHtml(ep.number)}`;
 
       btn.addEventListener('click', () => {
-        playEpisode(ep.url, ep.number);
+        navigate(
+          routes.episode(ep.url, {
+            number: ep.number,
+            animeUrl: state.currentAnimeUrl,
+            variant: state.preferredVariant,
+          })
+        );
       });
 
       dom.episodesGrid.appendChild(btn);

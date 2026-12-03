@@ -135,8 +135,20 @@ La interfaz web incluida en `public/` ha sido completamente rediseñada para ofr
 - **Reproductor de Video Mejorado**: 
   - *Bypass de Sandbox*: Permite la incrustación y reproducción correcta de múltiples servidores de streaming sin bloqueos de origen en el iframe.
   - *Fix de Audio*: Al cerrar el reproductor o cambiar de vista, el audio del iframe se detiene correctamente forzando el reinicio del frame.
+  - *Audio SUB / DUB*: Selector por episodio que recuerda la preferencia y deshabilita la variante sin servidores.
+  - *Detección de códecs*: Si un stream reproduce audio pero no vídeo (por ejemplo AV1 de 10 bits o HEVC no soportado), salta automáticamente al siguiente servidor y evita los iframes incompatibles.
+  - *HLS directo de Zilla*: El backend deriva `/play/<id>` a `/m3u8/<id>` para reproducir sin iframe ni anuncios.
+  - *Controles avanzados*: Velocidad de reproducción, Picture-in-Picture, pantalla completa, reintento de servidor y atajos de teclado.
+  - *Auto-siguiente*: Cuenta atrás configurable al terminar un episodio, con opción de ver ahora o cancelar.
 - **Controles de Navegación**: Nueva botonera en el reproductor (Anterior, Catálogo, Siguiente) con ordenamiento lógico de episodios, e incluye un botón "Externo" como respaldo para abrir el reproductor en pestaña nueva.
 - **Catálogo Dinámico**: El panel de tendencias y exploración se alimenta de datos en tiempo real mediante la orquestación de proveedores en el backend, sin elementos fijos (*hardcode*).
+- **Deep links con hash**: Las vistas principales tienen URL propia y funcionan con atrás/adelante del navegador:
+  - `#/` — catálogo (acepta `?genre=<slug>&provider=<id>`)
+  - `#/tendencias` — tendencias
+  - `#/buscar?q=<texto>&provider=<id>` — búsqueda
+  - `#/anime/<url-codificada>` — detalle y episodios
+  - `#/ver/<url-codificada>?ep=<n>&anime=<url>&variant=SUB|DUB` — reproducción
+  - `#/descargas` — reservado para el bloque 3.4
 
 ---
 
@@ -436,11 +448,11 @@ Mejoras para la aplicación web orientadas a la retención de usuarios.
 - [x] **Etiquetado correcto de proveedor**: Las tarjetas muestran el proveedor real y el catálogo refleja los fallbacks del backend.
 - [x] **Navegación robusta del catálogo**: Se ignoran respuestas obsoletas al cambiar de género o proveedor rápidamente.
 
-#### 3.2 Reproducción
-- [ ] **Selector SUB / DUB**: Usar `servers.sub` y `servers.dub` del endpoint `/episode` y recordar la preferencia.
-- [ ] **Deep links**: Rutas con hash para búsqueda, detalle, episodio y descargas; soporte de atrás/adelante.
-- [ ] **Controles de reproductor**: Atajos de teclado, Picture-in-Picture, velocidad y reintento de servidor.
-- [ ] **Auto-siguiente**: Reproducir el siguiente episodio con cuenta atrás.
+#### 3.2 Reproducción ✅
+- [x] **Selector SUB / DUB**: Usa `servers.sub` y `servers.dub` del endpoint `/episode` y recuerda la preferencia en `localStorage`.
+- [x] **Deep links**: Rutas con hash para búsqueda, detalle, episodio y descargas; soporte de atrás/adelante.
+- [x] **Controles de reproductor**: Atajos de teclado, Picture-in-Picture, velocidad y reintento de servidor.
+- [x] **Auto-siguiente**: Reproduce el siguiente episodio con cuenta atrás de 5 segundos.
 
 #### 3.3 Biblioteca personal
 - [ ] **Continuar viendo**: Guardar progreso, episodio y variante en LocalStorage / IndexedDB.

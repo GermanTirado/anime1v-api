@@ -159,11 +159,12 @@ router.get(
           else if (url.includes("wish") || url.includes("playnix") || url.includes("medix") || url.includes("awish")) server = "streamwish";
           else if (url.includes("vidhide")) server = "vidhide";
           else if (url.includes("dood")) server = "doodstream";
+          else if (url.includes("zilla")) server = "hls";
 
           return {
             success: true,
             server,
-            mediaType: directUrl.includes(".m3u8") ? "hls" : "mp4",
+            mediaType: /\.m3u8(?:[?#]|$)|\/m3u8\//i.test(directUrl) ? "hls" : "mp4",
             streamUrl: directUrl,
             resolvedFrom: url
           };

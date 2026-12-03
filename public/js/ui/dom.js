@@ -30,6 +30,7 @@ export const dom = {
   nav: {
     home: document.getElementById('nav-home'),
     popular: document.getElementById('nav-popular'),
+    downloads: document.getElementById('nav-downloads'),
   },
   btnBackToSearch: document.getElementById('btn-back-to-search'),
   btnBackToDetail: document.getElementById('btn-back-to-detail'),
@@ -52,5 +53,20 @@ export const dom = {
   playerPrevBtn: document.getElementById('player-prev-btn'),
   playerCatalogBtn: document.getElementById('player-catalog-btn'),
   playerExternalBtn: document.getElementById('player-external-btn'),
-  playerNextBtn: document.getElementById('player-next-btn')
+  playerNextBtn: document.getElementById('player-next-btn'),
+  playerRetryBtn: document.getElementById('player-retry-btn'),
+  playerSpeed: document.getElementById('player-speed'),
+  playerPipBtn: document.getElementById('player-pip-btn'),
+  playerFullscreenBtn: document.getElementById('player-fullscreen-btn'),
+
+  // Variante de audio SUB / DUB
+  variantSelection: document.getElementById('variant-selection'),
+  variantSwitch: document.getElementById('variant-switch'),
+
+  // Auto-siguiente
+  autonextCard: document.getElementById('autonext-card'),
+  autonextTitle: document.getElementById('autonext-title'),
+  autonextCountdown: document.getElementById('autonext-countdown'),
+  autonextNow: document.getElementById('autonext-now'),
+  autonextCancel: document.getElementById('autonext-cancel'),
 };

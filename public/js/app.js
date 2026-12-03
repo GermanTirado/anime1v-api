@@ -2,44 +2,69 @@
    ANIME1V STREAM - Bootstrap de la SPA
    ========================================================================== */
 
-import { initCatalog, showCatalogHome, showCatalogTrending } from './features/catalog.js';
+import { initCatalog } from './features/catalog.js';
+import { initEpisodeControls } from './features/episode.js';
 import { performSearch } from './features/search.js';
+import { initPlayerTools } from './media/player.js';
 import { getProviderLabel, loadProviders } from './providers.js';
+import { goBack, initRouter, navigate, routes } from './router.js';
+import { state } from './state.js';
 import { dom } from './ui/dom.js';
-import { populateCatalogProviderSelect, populateSearchProviderSelect } from './ui/provider-select.js';
+import {
+  populateCatalogProviderSelect,
+  populateSearchProviderSelect,
+} from './ui/provider-select.js';
 import { initTheme } from './ui/theme.js';
-import { showView } from './ui/views.js';
+
+function submitSearch() {
+  const query = dom.searchInput.value.trim();
+  if (!query) return;
+
+  const hash = routes.search(query, dom.searchProvider.value);
+  if (window.location.hash === hash) {
+    // Repite la búsqueda aunque la URL no cambie.
+    performSearch(query);
+    return;
+  }
+
+  navigate(hash);
+}
 
 function bindNavigation() {
   dom.nav.home.addEventListener('click', (event) => {
     event.preventDefault();
     dom.searchInput.value = '';
-    showCatalogHome();
+    navigate(routes.home());
   });
 
   dom.nav.popular.addEventListener('click', (event) => {
     event.preventDefault();
     dom.searchInput.value = '';
-    showCatalogTrending();
+    navigate(routes.trending());
+  });
+
+  dom.nav.downloads.addEventListener('click', (event) => {
+    event.preventDefault();
+    navigate(routes.downloads());
   });
 
   dom.btnBackToSearch.addEventListener('click', () => {
-    showView('search');
+    goBack(routes.home());
   });
 
   dom.btnBackToDetail.addEventListener('click', () => {
-    showView('detail');
+    goBack(
+      state.currentAnimeUrl ? routes.anime(state.currentAnimeUrl) : routes.home()
+    );
   });
 }
 
 function bindSearch() {
-  dom.searchBtn.addEventListener('click', () => {
-    performSearch(dom.searchInput.value);
-  });
+  dom.searchBtn.addEventListener('click', submitSearch);
 
   dom.searchInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
-      performSearch(dom.searchInput.value);
+      submitSearch();
     }
   });
 
@@ -55,12 +80,17 @@ async function init() {
   initTheme();
   bindSearch();
   bindNavigation();
+  initPlayerTools();
+  initEpisodeControls();
 
   await loadProviders();
   populateSearchProviderSelect(dom.searchProvider);
   populateCatalogProviderSelect(dom.catalogProvider);
 
   initCatalog();
+
+  // El router decide la vista inicial (hash) y carga catálogo o deep link.
+  initRouter();
 }
 
 if (document.readyState === 'loading') {
