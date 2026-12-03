@@ -327,8 +327,8 @@ anime1v-api/
 │   │   ├── browser.js             # ⭐ Singleton Puppeteer con semáforo
 │   │   ├── http.js                # ⭐ Helpers HTTP / scraping
 │   │   ├── resolver-helpers.js    # Axios helpers para resolvers
+│   │   ├── resolvers.js           # ⭐ Orquestador de resolución paralela
 │   │   └── resolvers/
-│   │       ├── resolvers.js       # ⭐ Orquestador de resolución paralela
 │   │       ├── streamwish.resolver.js  # ⭐ Con reintento de descarga
 │   │       ├── streamtape.resolver.js
 │   │       ├── voe.resolver.js
@@ -338,7 +338,29 @@ anime1v-api/
 │   │   └── rate-limit.js          # Rate limiter diario
 │   └── server.js
 ├── downloads/               # Archivos descargados
-├── public/                  # UI web (Cypher Anime)
+├── public/                  # ⭐ UI web (Cypher Anime)
+│   ├── index.html           # Shell de la SPA
+│   ├── styles.css           # ⭐ Estilos de la interfaz
+│   └── js/
+│       ├── app.js           # ⭐ Bootstrap: eventos globales e inicialización
+│       ├── config.js        # ⭐ Constantes de API, géneros, HLS y servidores
+│       ├── state.js         # ⭐ Estado compartido de la SPA
+│       ├── api.js           # ⭐ Cliente HTTP centralizado
+│       ├── ui/
+│       │   ├── dom.js       # ⭐ Caché de elementos del DOM
+│       │   ├── views.js     # ⭐ Cambio de vistas, navegación y filtro activo
+│       │   ├── genre-filters.js  # ⭐ Generación de chips de género
+│       │   ├── feedback.js  # ⭐ Skeletons, errores, loader y sentinel
+│       │   └── cards.js     # ⭐ Tarjetas de anime
+│       ├── features/
+│       │   ├── catalog.js   # ⭐ Catálogo, filtros y scroll infinito
+│       │   ├── search.js    # ⭐ Búsqueda unificada
+│       │   ├── detail.js    # ⭐ Detalle del anime y episodios
+│       │   └── episode.js   # ⭐ Servidores y resolución en cascada
+│       ├── media/
+│       │   └── player.js    # ⭐ HLS, video nativo, iframe y fallback
+│       └── utils/
+│           └── html.js      # ⭐ Escape de HTML para render seguro
 ├── Apis/anime1v/            # Documentación de API pública
 └── .env.example
 ```

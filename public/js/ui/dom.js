@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Caché centralizada de elementos del DOM
+   ========================================================================== */
+
+export const dom = {
+  // Búsqueda
+  searchInput: document.getElementById('search-input'),
+  searchBtn: document.getElementById('search-btn'),
+  resultsGrid: document.getElementById('results-grid'),
+  genreFilters: document.getElementById('genre-filters'),
+  scrollSentinel: document.getElementById('scroll-sentinel'),
+  viewTitle: document.getElementById('view-title'),
+  viewSubtitle: document.getElementById('view-subtitle'),
+
+  // Vistas (SPA)
+  views: {
+    search: document.getElementById('search-view'),
+    detail: document.getElementById('detail-view'),
+    player: document.getElementById('player-view'),
+  },
+
+  // Navegación
+  nav: {
+    home: document.getElementById('nav-home'),
+    popular: document.getElementById('nav-popular'),
+  },
+  btnBackToSearch: document.getElementById('btn-back-to-search'),
+  btnBackToDetail: document.getElementById('btn-back-to-detail'),
+
+  // Panel de detalle
+  animeTitle: document.getElementById('anime-title'),
+  animeDescription: document.getElementById('anime-description'),
+  animeType: document.getElementById('anime-type'),
+  animePoster: document.getElementById('anime-poster'),
+  animeGenres: document.getElementById('anime-genres'),
+  episodesGrid: document.getElementById('episodes-grid'),
+
+  // Panel del reproductor
+  playingTitle: document.getElementById('playing-title'),
+  playingSubtitle: document.getElementById('playing-subtitle'),
+  videoContainer: document.getElementById('video-container'),
+  videoLoader: document.getElementById('video-loader'),
+  mainPlayer: document.getElementById('main-player'),
+  serversList: document.getElementById('servers-list'),
+  playerPrevBtn: document.getElementById('player-prev-btn'),
+  playerCatalogBtn: document.getElementById('player-catalog-btn'),
+  playerExternalBtn: document.getElementById('player-external-btn'),
+  playerNextBtn: document.getElementById('player-next-btn'),
+};
