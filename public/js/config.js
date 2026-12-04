@@ -2,8 +2,8 @@
    Configuración global de la interfaz web
    ========================================================================== */
 
-export const API_KEY = 'dev-anime1v-key';
-export const API_BASE = '/api/v1/anime';
+export const BFF_BASE = '/api/bff';
+export const API_BASE = `${BFF_BASE}/anime`;
 
 export const HLS_CONFIG = {
   maxMaxBufferLength: 30,

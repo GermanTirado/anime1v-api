@@ -126,7 +126,7 @@ Todas las rutas requieren HTTPS y un token de dispositivo:
 Authorization: Bearer <deviceToken>
 ```
 
-> Dependencia recomendada: implementar la sincronización después del **Proxy BFF**. El token de sincronización no debe convivir con una API Key expuesta en el navegador.
+> Dependencia recomendada: implementar la sincronización después del **Proxy BFF**. El token de sincronización no debe convivir con una API Key expuesta en el navegador. El BFF ya está implementado con sesión anónima `HttpOnly` y CSRF; la sincronización puede reutilizar esa sesión o emitir tokens de dispositivo propios sin cambiar el modelo de la SPA.
 
 ### Crear espacio
 

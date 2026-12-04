@@ -207,7 +207,8 @@ function startServer() {
     env: {
       ...process.env,
       PORT: String(PORT),
-      DISABLE_AUTH: 'true',
+      API_KEYS: 'e2e-key',
+      DISABLE_AUTH: 'false',
       DISABLE_RATE_LIMIT: 'true',
       NODE_ENV: 'test'
     },
@@ -228,6 +229,31 @@ async function main() {
 
   try {
     await waitForServer();
+
+    // La API Key ya no debe viajar al navegador y /api/v1 sigue protegida.
+    const configSource = await (await fetch(`${BASE_URL}/js/config.js`)).text();
+    assert(
+      !configSource.includes('dev-anime1v-key'),
+      'La API Key no debe estar en el bundle del frontend'
+    );
+    assert(
+      configSource.includes('/api/bff'),
+      'El frontend debe apuntar al BFF'
+    );
+
+    const protectedApi = await fetch(`${BASE_URL}/api/v1/anime/catalog`);
+    assert(
+      protectedApi.status === 401,
+      `/api/v1 debe exigir API Key, recibido ${protectedApi.status}`
+    );
+
+    const ssrfResponse = await fetch(
+      `${BASE_URL}/api/bff/image-proxy?url=${encodeURIComponent(`http://127.0.0.1:${PORT}/health`)}`
+    );
+    assert(
+      ssrfResponse.status === 400,
+      `/image-proxy debe bloquear SSRF, recibido ${ssrfResponse.status}`
+    );
 
     browser = await puppeteer.launch({
       headless: 'new',
@@ -261,7 +287,12 @@ async function main() {
         return;
       }
 
-      if (url.includes('/api/v1/anime/image-proxy')) {
+      if (url.includes('/api/bff/session')) {
+        request.continue().catch(() => {});
+        return;
+      }
+
+      if (url.includes('/api/bff/image-proxy')) {
         request
           .respond({ status: 200, contentType: 'image/png', body: PNG_PIXEL })
           .catch(() => {});
@@ -273,23 +304,22 @@ async function main() {
           .respond({
             status,
             contentType: 'application/json',
-            headers: { 'x-api-key': 'test' },
             body: JSON.stringify(body)
           })
           .catch(() => {});
       };
 
-      if (url.includes('/api/v1/anime/providers')) {
+      if (url.includes('/api/bff/anime/providers')) {
         respond(FIXTURES.providers);
         return;
       }
 
-      if (url.includes('/api/v1/anime/trending')) {
+      if (url.includes('/api/bff/anime/trending')) {
         respond(FIXTURES.trending);
         return;
       }
 
-      if (url.includes('/api/v1/anime/catalog')) {
+      if (url.includes('/api/bff/anime/catalog')) {
         if (failCatalogWithRateLimit) {
           respond(
             {
@@ -297,7 +327,7 @@ async function main() {
               message:
                 'Limite de requests alcanzado. Tu plan permite 100 requests/dia.'
             },
-            403
+            429
           );
           return;
         }
@@ -305,12 +335,12 @@ async function main() {
         return;
       }
 
-      if (url.includes('/api/v1/anime/search')) {
+      if (url.includes('/api/bff/anime/search')) {
         respond(FIXTURES.search);
         return;
       }
 
-      if (url.includes('/api/v1/anime/info')) {
+      if (url.includes('/api/bff/anime/info')) {
         respond(FIXTURES.info);
         return;
       }
@@ -322,6 +352,30 @@ async function main() {
     await page.waitForFunction(
       () => document.querySelectorAll('.anime-card').length === 4,
       { timeout: 15000 }
+    );
+
+    // 0. Sesion BFF: token CSRF legible y cookie de sesion HttpOnly.
+    const sessionInfo = await page.evaluate(async () => {
+      const response = await fetch('/api/bff/session');
+      const body = await response.json();
+      return {
+        status: response.status,
+        token: body?.data?.csrfToken,
+        cookies: document.cookie
+      };
+    });
+    assert(sessionInfo.status === 200, `Sesión BFF inesperada: ${sessionInfo.status}`);
+    assert(
+      typeof sessionInfo.token === 'string' && sessionInfo.token.length >= 20,
+      `Token CSRF inválido: ${JSON.stringify(sessionInfo.token)}`
+    );
+    assert(
+      sessionInfo.cookies.includes('cypher_csrf='),
+      'La cookie CSRF debe ser legible por el cliente'
+    );
+    assert(
+      !sessionInfo.cookies.includes('cypher_sid='),
+      'La cookie de sesión debe ser HttpOnly'
     );
 
     // 1. Catálogo inicial.
@@ -452,6 +506,9 @@ async function main() {
       `Errores de página inesperados: ${JSON.stringify(pageErrors)}`
     );
 
+    console.log('PASS El BFF no expone la API Key y /api/v1 sigue protegida');
+    console.log('PASS El proxy de imágenes bloquea SSRF');
+    console.log('PASS Sesión BFF con CSRF y cookie HttpOnly');
     console.log('PASS Catálogo inicial carga con la API mockeada');
     console.log('PASS Tendencias reales usan el endpoint /trending');
     console.log('PASS Ficha y episodios');
@@ -460,7 +517,7 @@ async function main() {
     console.log('PASS Rate limit muestra toast y el reintento recupera la vista');
     console.log('PASS Skip link, tarjetas con role=link y navegación por teclado');
     console.log('PASS Sin errores de página');
-    console.log('SUMMARY 8/8');
+    console.log('SUMMARY 11/11');
   } finally {
     if (browser) await browser.close();
     server.kill('SIGTERM');

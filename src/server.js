@@ -6,11 +6,16 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const animeRoutes = require("./routes/anime.routes");
+const bffRoutes = require("./routes/bff.routes");
 const downloadService = require("./services/download.service");
 const { ApiError } = require("./utils/api-error");
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
+
+if (String(process.env.TRUST_PROXY).toLowerCase() === "true") {
+  app.set("trust proxy", 1);
+}
 
 app.use(
   helmet({
@@ -18,7 +23,9 @@ app.use(
     crossOriginResourcePolicy: false,
   })
 );
-app.use(cors());
+// La API publica conserva CORS para clientes externos. El BFF es same-origin
+// y no debe aceptar peticiones con credenciales desde otros origenes.
+app.use(["/api/v1", "/api/anime1v", "/health"], cors());
 app.use(express.json({ limit: "1mb" }));
 app.use(morgan("dev"));
 
@@ -43,6 +50,7 @@ app.get("/", (_req, res) => {
     endpoints: {
       modern: ["/api/v1/anime/search", "/api/v1/anime/info", "/api/v1/anime/episode"],
       legacy: ["/api/anime1v/search", "/api/anime1v/info", "/api/anime1v/episode"],
+      bff: ["/api/bff/session", "/api/bff/anime/catalog", "/api/bff/anime/trending"],
     },
   });
 });
@@ -51,6 +59,7 @@ app.get("/health", (_req, res) => {
   res.status(200).json({ success: true, status: "ok" });
 });
 
+app.use("/api/bff", bffRoutes);
 app.use("/api/v1/anime", animeRoutes);
 app.use("/api/anime1v", animeRoutes);
 

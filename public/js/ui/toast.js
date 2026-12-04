@@ -51,9 +51,9 @@ export function describeApiError(error) {
 
   if (status === 401) {
     return {
-      title: 'API Key no válida',
+      title: 'Sesión no válida',
       message:
-        'El backend rechazó la credencial del navegador. Revisa la configuración de la API.',
+        'El servidor rechazó la sesión del navegador. Recarga la página para crear una nueva.',
       type: 'error'
     };
   }

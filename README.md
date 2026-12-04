@@ -65,6 +65,7 @@ Si utilizas este código en proyectos, sitios web o aplicaciones, el **Core Engi
 ## Características Principales
 
 - **Multi-Proveedor**: AnimeAV1, AnimeFLV, TioAnime, HentaiLA, JKAnime, MonosChinos — búsqueda unificada en paralelo.
+- **BFF Same-Origin para la Web**: La SPA consume `/api/bff/*`; la API Key permanece en el servidor y nunca se envía al navegador. Incluye sesión anónima, CSRF, rate limit por sesión/IP y proxy de imágenes con protección SSRF.
 - **Búsqueda Concurrente**: Motor con `Promise.all` para consultar todos los proveedores al mismo tiempo.
 - **Catálogo Multi-Proveedor**: El endpoint `/catalog` soporta `provider` (JKAnime por defecto, AnimeAV1 y AnimeFLV); si el proveedor no soporta catálogo, hace fallback al proveedor por defecto y lo indica en la respuesta. `/trending` expone el ranking real de popularidad cuando el proveedor lo ofrece.
 - **UI Multi-Proveedor y Tema**: Selectores de proveedor en búsqueda y catálogo, filtros por slug real y tema claro / oscuro / sistema con persistencia.
@@ -73,7 +74,7 @@ Si utilizas este código en proyectos, sitios web o aplicaciones, el **Core Engi
 - **Browser Global Singleton (Puppeteer)**: Una única instancia compartida de Chromium con semáforo de concurrencia (`MAX_CONCURRENT_PAGES`), eliminando procesos zombie y reduciendo el consumo de RAM.
 - **Resolutores Modulares de Video**: Extractores dedicados de alta velocidad para StreamWish, StreamTape, VOE, VidHide, Doodstream, Mixdrop, Dropload, Hqq/Netu y más.
 - **Soporte yt-dlp**: Integración opcional de `yt-dlp` como resolver de fallback de alta velocidad para servidores compatibles.
-- **Image Proxy y Proveedores sin Auth**: `/image-proxy` y `/providers` están disponibles sin API Key para que el frontend cargue portadas y construya sus selectores sin consumir cuota.
+- **Image Proxy y Proveedores sin Auth**: `/image-proxy` y `/providers` están disponibles sin API Key. La SPA usa `/api/bff/image-proxy` y `/api/bff/anime/providers`, también fuera del cupo de la API.
 - **Slug en Resultados**: Las búsquedas e info devuelven el campo `slug` con la URL del proveedor, listo para usar en la UI.
 - **Puppeteer Anti-Bot**: Resuelve páginas con protección JavaScript (Cloudflare, fingerprinting, SvelteKit).
 - **Filtro Anti-Fake**: Detecta y rechaza videos falsos (Big Buck Bunny, test-videos, placeholders).
@@ -115,6 +116,11 @@ cp .env.example .env
 | `MAX_CONCURRENT_PAGES` | `2` | Máximo de páginas Puppeteer simultáneas |
 | `YTDLP_ENABLED` | `true` | Habilitar/deshabilitar yt-dlp como fallback |
 | `YTDLP_TIMEOUT_MS` | `8500` | Timeout para llamadas a yt-dlp |
+| `BFF_DAILY_REQUEST_LIMIT` | `300` | Cupo diario del BFF por sesión |
+| `BFF_IP_DAILY_REQUEST_LIMIT` | `3000` | Cupo diario del BFF por IP (red de seguridad) |
+| `SESSION_TTL_DAYS` | `30` | Duración de la sesión anónima del BFF |
+| `TRUST_PROXY` | `false` | Confiar en `X-Forwarded-For` detrás de un proxy |
+| `IMAGE_ALLOWED_HOSTS` | vacío | Lista opcional de hosts permitidos en `/image-proxy` |
 
 ### 3. Instalar e iniciar
 
@@ -123,7 +129,7 @@ npm install
 npm run dev
 ```
 
-Servidor en `http://localhost:3001`.
+Servidor en `http://localhost:3000`.
 
 ### 3.1 Pruebas E2E del frontend
 
@@ -131,7 +137,7 @@ Servidor en `http://localhost:3001`.
 npm run test:e2e
 ```
 
-La prueba levanta el servidor en el puerto `3110`, intercepta la API con datos mockeados y valida catálogo, tendencias reales, ficha, favoritos, búsqueda, toasts de rate limit con reintento y accesibilidad básica. También se ejecuta en GitHub Actions mediante `.github/workflows/e2e.yml`.
+La prueba levanta el servidor en el puerto `3110`, intercepta la API con datos mockeados y valida catálogo, tendencias reales, ficha, favoritos, búsqueda, toasts de rate limit con reintento, accesibilidad básica y la seguridad del BFF (API Key fuera del bundle, `/api/v1` protegida, bloqueo SSRF, sesión con CSRF y cookie `HttpOnly`). También se ejecuta en GitHub Actions mediante `.github/workflows/e2e.yml`.
 
 ---
 
@@ -183,6 +189,45 @@ node descargador.js
 Todos los endpoints (excepto `/image-proxy` y `/providers`) requieren autenticación mediante:
 - Header: `X-API-Key: <tu-clave>`
 - Query param: `?apiKey=<tu-clave>`
+
+> **Web UI**: la SPA consume el BFF same-origin `/api/bff/*` y nunca recibe la API Key. Las rutas `/api/v1/*` quedan para clientes externos autenticados.
+
+---
+
+### 0. BFF de la Web UI (same-origin)
+
+El BFF mantiene la API Key en el servidor, crea una sesión anónima por navegador y aplica rate limit por sesión e IP. Las rutas replican la API principal:
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/api/bff/session` | Devuelve el token CSRF de la sesión |
+| `GET` | `/api/bff/image-proxy?url=...` | Proxy de imágenes con validación SSRF |
+| `GET` | `/api/bff/anime/providers` | Lista de proveedores |
+| `GET` | `/api/bff/anime/search?q=...` | Búsqueda unificada |
+| `GET` | `/api/bff/anime/info?url=...` | Información del anime |
+| `GET` | `/api/bff/anime/episode?url=...` | Servidores del episodio |
+| `GET` | `/api/bff/anime/trending?page=1` | Ranking de tendencias |
+| `GET` | `/api/bff/anime/catalog?page=1` | Catálogo |
+| `GET` | `/api/bff/anime/resolve?url=...` | Resolución de streams |
+
+**Sesión y CSRF**
+
+- `GET /api/bff/session` crea la sesión si no existe.
+- `cypher_sid` es una cookie `HttpOnly`, `SameSite=Lax`, con duración configurable.
+- `cypher_csrf` es legible por el cliente y se envía en `X-CSRF-Token` para métodos que modifican estado.
+- Las respuestas JSON usan `Cache-Control: no-store`.
+
+**Protecciones**
+
+- API Key fuera del bundle del navegador.
+- Rate limit diario por sesión (`BFF_DAILY_REQUEST_LIMIT`) y por IP (`BFF_IP_DAILY_REQUEST_LIMIT`).
+- Validación de protocolo, credenciales, host y DNS en `/image-proxy` para bloquear SSRF.
+- Lista opcional de hosts permitidos con `IMAGE_ALLOWED_HOSTS`.
+- CORS no se aplica al BFF: es exclusivamente same-origin.
+
+> Descargas y SSE se incorporarán al BFF cuando se implemente el bloque 3.4.
+
+> Si una API Key estuvo publicada en el frontend anterior, rótala en `API_KEYS` y purga la caché de los navegadores. El código nuevo ya no la incluye.
 
 ---
 
@@ -268,6 +313,8 @@ Respuesta:
 GET /api/v1/anime/image-proxy?url=https://cdn.animeav1.com/covers/123.jpg
 ```
 Devuelve la imagen en stream directo. No requiere API Key. Ideal para uso en `<img src>` en el frontend.
+
+La SPA usa `/api/bff/image-proxy` para el mismo propósito. Ambas variantes validan protocolo, credenciales, host y resolución DNS para evitar SSRF. Se puede restringir a una lista de hosts con `IMAGE_ALLOWED_HOSTS`.
 
 ---
 
@@ -375,8 +422,11 @@ ls downloads/
 anime1v-api/
 ├── descargador.js          # CLI interactivo v2
 ├── src/
+│   ├── controllers/
+│   │   └── anime.controller.js    # Lógica compartida entre /api/v1 y /api/bff
 │   ├── routes/
-│   │   └── anime.routes.js        # Endpoints API (con /catalog y /resolve paralelo)
+│   │   ├── anime.routes.js        # API pública (con /catalog y /resolve paralelo)
+│   │   └── bff.routes.js          # ⭐ BFF same-origin para la web UI
 │   ├── services/
 │   │   ├── anime.service.js       # Orquestador multi-proveedor (slug mapping)
 │   │   ├── animeav1.service.js    # AnimeAV1 (poster CDN fallback)
@@ -388,10 +438,12 @@ anime1v-api/
 │   │   └── download.service.js    # Motor de descarga
 │   ├── utils/
 │   │   ├── api-error.js           # Clase de errores HTTP
+│   │   ├── async-handler.js       # Wrapper de rutas async
 │   │   ├── browser.js             # ⭐ Singleton Puppeteer con semáforo
 │   │   ├── http.js                # ⭐ Helpers HTTP / scraping
 │   │   ├── resolver-helpers.js    # Axios helpers para resolvers
 │   │   ├── resolvers.js           # ⭐ Orquestador de resolución paralela
+│   │   ├── url-safety.js          # ⭐ Validación SSRF para el proxy de imágenes
 │   │   └── resolvers/
 │   │       ├── streamwish.resolver.js  # ⭐ Con reintento de descarga
 │   │       ├── streamtape.resolver.js
@@ -399,7 +451,8 @@ anime1v-api/
 │   │       └── ytdlp.resolver.js  # ⭐ Fallback yt-dlp
 │   ├── middlewares/
 │   │   ├── auth.js                # API Key middleware
-│   │   └── rate-limit.js          # Rate limiter diario
+│   │   ├── session.js             # ⭐ Sesión anónima y CSRF del BFF
+│   │   └── rate-limit.js          # Rate limiter diario (API y BFF)
 │   └── server.js
 ├── downloads/               # Archivos descargados
 ├── public/                  # ⭐ UI web (Cypher Anime)
@@ -407,9 +460,9 @@ anime1v-api/
 │   ├── styles.css           # ⭐ Estilos de la interfaz
 │   └── js/
 │       ├── app.js           # ⭐ Bootstrap: eventos globales e inicialización
-│       ├── config.js        # ⭐ Constantes de API, géneros (etiqueta + slug), HLS y servidores
+│       ├── config.js        # ⭐ BFF, géneros (etiqueta + slug), HLS y servidores
 │       ├── state.js         # ⭐ Estado compartido de la SPA
-│       ├── api.js           # ⭐ Cliente HTTP centralizado
+│       ├── api.js           # ⭐ Cliente HTTP del BFF con CSRF y timeouts
 │       ├── providers.js     # ⭐ Proveedores y capacidades (con respaldo local)
 │       ├── ui/
 │       │   ├── dom.js       # ⭐ Caché de elementos del DOM
@@ -499,13 +552,24 @@ Mejoras para la aplicación web orientadas a la retención de usuarios.
 - [ ] **Seguimiento eficiente**: SSE o polling con backoff para no agotar el límite diario.
 
 ### Fase 4: Nuevas Fronteras (Largo Plazo)
-- [ ] **Proxy BFF**: Ocultar la API Key del navegador y centralizar las llamadas al backend.
-- [ ] **Sincronización de biblioteca personal**: Favoritos, progreso e historial opcionales entre dispositivos mediante un código de vinculación ([plan detallado](docs/PLAN-SINCRONIZACION-FASE-4.md)).
+
+Orden recomendado de implementación, de menor a mayor dependencia:
+
+1. **Proxy BFF** — seguridad base: la API Key deja de viajar al navegador y se habilita sesión, CSRF y rate limit por usuario.
+2. **Caché de catálogo y búsqueda** — reduce scraping repetido y mejora la latencia sin cambiar la arquitectura.
+3. **Aplicación PWA** — instalación y offline una vez que las rutas y la autenticación están estables.
+4. **Sincronización de biblioteca personal** — depende del BFF para identificar sesiones/dispositivos.
+5. **Dockerización Avanzada** — empaquetado y despliegue con la configuración ya consolidada.
+6. **SSE para descargas** — requiere que exista el bloque 3.4 de descargas.
+7. **Soporte Manga** — mayor alcance funcional; conviene dejarlo al final.
+
+- [x] **Proxy BFF**: La SPA consume `/api/bff/*`; la API Key permanece en el servidor. Incluye sesión anónima `HttpOnly`, CSRF double-submit, rate limit por sesión/IP y proxy de imágenes con protección SSRF.
 - [ ] **Caché de catálogo y búsqueda**: TTL configurable para reducir scraping repetido.
+- [ ] **Aplicación PWA**: Configurar Service Workers y un manifest para que la UI funcione como aplicación nativa en dispositivos móviles.
+- [ ] **Sincronización de biblioteca personal**: Favoritos, progreso e historial opcionales entre dispositivos mediante un código de vinculación ([plan detallado](docs/PLAN-SINCRONIZACION-FASE-4.md)).
+- [ ] **Dockerización Avanzada**: Despliegue en 1-click mediante docker-compose con clúster Redis integrado y balanceador NGINX.
 - [ ] **SSE para descargas**: Sustituir el polling por eventos en tiempo real.
 - [ ] **Soporte Manga**: Extender la API base para raspar y leer capítulos de manga (ej. TMO).
-- [ ] **Dockerización Avanzada**: Despliegue en 1-click mediante docker-compose con clúster Redis integrado y balanceador NGINX.
-- [ ] **Aplicación PWA**: Configurar Service Workers y un manifest para que la UI funcione como aplicación nativa en dispositivos móviles.
 
 ---
 

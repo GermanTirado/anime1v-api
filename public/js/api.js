@@ -2,14 +2,34 @@
    Cliente HTTP de la API de anime
    ========================================================================== */
 
-import { API_BASE, API_KEY } from './config.js';
+import { API_BASE, BFF_BASE } from './config.js';
 
 const REQUEST_TIMEOUT_MS = 20000;
 
 const defaultHeaders = {
-  'Content-Type': 'application/json',
-  'x-api-key': API_KEY
+  'Content-Type': 'application/json'
 };
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function readCookie(name) {
+  if (typeof document === 'undefined') return '';
+
+  const prefix = `${name}=`;
+  const entry = document.cookie
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+
+  return entry ? decodeURIComponent(entry.slice(prefix.length)) : '';
+}
+
+function authHeaders(method) {
+  if (SAFE_METHODS.has(method)) return {};
+
+  const token = readCookie('cypher_csrf');
+  return token ? { 'x-csrf-token': token } : {};
+}
 
 /**
  * Error tipado que permite a la UI distinguir rate limit, timeouts,
@@ -36,7 +56,7 @@ async function parseBody(response) {
   }
 }
 
-async function request(path, { timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+async function request(path, { method = 'GET', body, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -44,7 +64,10 @@ async function request(path, { timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
 
   try {
     response = await fetch(path, {
-      headers: defaultHeaders,
+      method,
+      headers: { ...defaultHeaders, ...authHeaders(method) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
       signal: controller.signal
     });
   } catch (error) {
@@ -143,6 +166,6 @@ export const animeApi = {
 
   imageUrl(remoteUrl) {
     if (!remoteUrl) return '';
-    return `${API_BASE}/image-proxy?url=${encodeURIComponent(remoteUrl)}&apiKey=${API_KEY}`;
+    return `${BFF_BASE}/image-proxy?url=${encodeURIComponent(remoteUrl)}`;
   }
 };
