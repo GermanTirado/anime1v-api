@@ -1,6 +1,11 @@
 const axios = require("axios");
 const animeService = require("../services/anime.service");
 const downloadService = require("../services/download.service");
+const {
+  catalogCache,
+  searchCache,
+  trendingCache,
+} = require("../services/cache.service");
 const { resolveEmbedUrl } = require("../utils/resolvers");
 const { assertSafeRemoteUrl, assertSafeUrlShape } = require("../utils/url-safety");
 const { ApiError } = require("../utils/api-error");
@@ -15,6 +20,62 @@ function requireQueryString(value, name) {
   }
 
   return value.trim();
+}
+
+function normalizeCachePart(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function setCacheHeader(res, status) {
+  res.setHeader("X-Cache", String(status || "bypass").toUpperCase());
+}
+
+function hasCatalogResults(response) {
+  return Boolean(
+    response &&
+      response.data &&
+      Array.isArray(response.data.results) &&
+      response.data.results.length > 0
+  );
+}
+
+async function loadCatalog(requestedProvider, page, genre) {
+  const resolvedProvider = animeService.resolveProvider(requestedProvider);
+  let provider = resolvedProvider || animeService.getDefaultProvider();
+  let usedFallback = Boolean(requestedProvider && !resolvedProvider);
+
+  if (typeof provider.service.getCatalog !== "function") {
+    const fallbackProvider = animeService.getDefaultProvider();
+    console.log(
+      `[ANIME CATALOG] Selected provider ${provider.id} does not support getCatalog. Falling back to ${fallbackProvider.id}.`
+    );
+    provider = fallbackProvider;
+    usedFallback = true;
+  }
+
+  const response = await provider.service.getCatalog(page, genre);
+
+  if (response && response.data && Array.isArray(response.data.results)) {
+    response.data.results.forEach((item) => {
+      if (item.url) item.slug = item.url;
+      item.provider = provider.label;
+      item.providerId = provider.id;
+    });
+  }
+
+  if (response) {
+    response.provider = provider.id;
+    response.providerLabel = provider.label;
+    if (usedFallback) {
+      response.requestedProvider = requestedProvider;
+      response.fallback = true;
+    }
+  }
+
+  return response;
 }
 
 async function imageProxy(req, res) {
@@ -64,8 +125,18 @@ async function listProviders(_req, res) {
 
 async function searchAnime(req, res) {
   const query = requireQueryString(req.query.q, "q");
-  const response = await animeService.searchAnime(query, req.query.domain);
-  res.status(200).json(response);
+  const domain = req.query.domain;
+  const resolvedProvider = animeService.resolveProvider(domain);
+  const cacheKey = `search:${resolvedProvider?.id || "multi"}:${normalizeCachePart(query)}`;
+
+  const { value, status } = await searchCache.getOrSet(
+    cacheKey,
+    () => animeService.searchAnime(query, domain),
+    { shouldCache: (data) => Boolean(data && data.success !== false) }
+  );
+
+  setCacheHeader(res, status);
+  res.status(200).json(value);
 }
 
 async function getAnimeInfo(req, res) {
@@ -86,45 +157,35 @@ async function getEpisodeLinks(req, res) {
 
 async function getTrending(req, res) {
   const requestedProvider = req.query.provider || req.query.domain;
-  const response = await animeService.getTrending(requestedProvider, req.query.page);
-  res.status(200).json(response);
+  const cacheKey = `trending:${normalizeCachePart(requestedProvider) || "default"}:${normalizeCachePart(req.query.page) || "1"}`;
+
+  const { value, status } = await trendingCache.getOrSet(
+    cacheKey,
+    () => animeService.getTrending(requestedProvider, req.query.page),
+    { shouldCache: hasCatalogResults }
+  );
+
+  setCacheHeader(res, status);
+  res.status(200).json(value);
 }
 
 async function getCatalog(req, res) {
   const requestedProvider = req.query.provider || req.query.domain;
-  const resolvedProvider = animeService.resolveProvider(requestedProvider);
-  let provider = resolvedProvider || animeService.getDefaultProvider();
-  let usedFallback = Boolean(requestedProvider && !resolvedProvider);
+  const cacheKey = [
+    "catalog",
+    normalizeCachePart(requestedProvider) || "default",
+    normalizeCachePart(req.query.page) || "1",
+    normalizeCachePart(req.query.genre) || "all",
+  ].join(":");
 
-  if (typeof provider.service.getCatalog !== "function") {
-    const fallbackProvider = animeService.getDefaultProvider();
-    console.log(
-      `[ANIME CATALOG] Selected provider ${provider.id} does not support getCatalog. Falling back to ${fallbackProvider.id}.`
-    );
-    provider = fallbackProvider;
-    usedFallback = true;
-  }
+  const { value, status } = await catalogCache.getOrSet(
+    cacheKey,
+    () => loadCatalog(requestedProvider, req.query.page, req.query.genre),
+    { shouldCache: hasCatalogResults }
+  );
 
-  const response = await provider.service.getCatalog(req.query.page, req.query.genre);
-
-  if (response && response.data && Array.isArray(response.data.results)) {
-    response.data.results.forEach((item) => {
-      if (item.url) item.slug = item.url;
-      item.provider = provider.label;
-      item.providerId = provider.id;
-    });
-  }
-
-  if (response) {
-    response.provider = provider.id;
-    response.providerLabel = provider.label;
-    if (usedFallback) {
-      response.requestedProvider = requestedProvider;
-      response.fallback = true;
-    }
-  }
-
-  res.status(200).json(response);
+  setCacheHeader(res, status);
+  res.status(200).json(value);
 }
 
 async function resolve(req, res) {

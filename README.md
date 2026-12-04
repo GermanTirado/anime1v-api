@@ -66,6 +66,7 @@ Si utilizas este código en proyectos, sitios web o aplicaciones, el **Core Engi
 
 - **Multi-Proveedor**: AnimeAV1, AnimeFLV, TioAnime, HentaiLA, JKAnime, MonosChinos — búsqueda unificada en paralelo.
 - **BFF Same-Origin para la Web**: La SPA consume `/api/bff/*`; la API Key permanece en el servidor y nunca se envía al navegador. Incluye sesión anónima, CSRF, rate limit por sesión/IP y proxy de imágenes con protección SSRF.
+- **Caché de Catálogo, Búsqueda y Tendencias**: Caché en memoria con TTL configurable, deduplicación de peticiones concurrentes y cabecera `X-Cache` para reducir scraping repetido.
 - **Búsqueda Concurrente**: Motor con `Promise.all` para consultar todos los proveedores al mismo tiempo.
 - **Catálogo Multi-Proveedor**: El endpoint `/catalog` soporta `provider` (JKAnime por defecto, AnimeAV1 y AnimeFLV); si el proveedor no soporta catálogo, hace fallback al proveedor por defecto y lo indica en la respuesta. `/trending` expone el ranking real de popularidad cuando el proveedor lo ofrece.
 - **UI Multi-Proveedor y Tema**: Selectores de proveedor en búsqueda y catálogo, filtros por slug real y tema claro / oscuro / sistema con persistencia.
@@ -121,6 +122,11 @@ cp .env.example .env
 | `SESSION_TTL_DAYS` | `30` | Duración de la sesión anónima del BFF |
 | `TRUST_PROXY` | `false` | Confiar en `X-Forwarded-For` detrás de un proxy |
 | `IMAGE_ALLOWED_HOSTS` | vacío | Lista opcional de hosts permitidos en `/image-proxy` |
+| `CATALOG_CACHE_TTL_SECONDS` | `300` | TTL de caché de catálogo (0 desactiva) |
+| `SEARCH_CACHE_TTL_SECONDS` | `300` | TTL de caché de búsqueda (0 desactiva) |
+| `TRENDING_CACHE_TTL_SECONDS` | `300` | TTL de caché de tendencias (0 desactiva) |
+| `CACHE_MAX_ENTRIES` | `200` | Máximo de entradas por caché |
+| `DISABLE_CACHE` | `false` | Desactiva toda la caché del servidor |
 
 ### 3. Instalar e iniciar
 
@@ -131,7 +137,15 @@ npm run dev
 
 Servidor en `http://localhost:3000`.
 
-### 3.1 Pruebas E2E del frontend
+### 3.1 Pruebas unitarias
+
+```bash
+npm run test:unit
+```
+
+Cubre la caché: TTL, expiración, evicción LRU, deduplicación de peticiones concurrentes, `shouldCache` y modo desactivado.
+
+### 3.2 Pruebas E2E del frontend
 
 ```bash
 npm run test:e2e
@@ -228,6 +242,21 @@ El BFF mantiene la API Key en el servidor, crea una sesión anónima por navegad
 > Descargas y SSE se incorporarán al BFF cuando se implemente el bloque 3.4.
 
 > Si una API Key estuvo publicada en el frontend anterior, rótala en `API_KEYS` y purga la caché de los navegadores. El código nuevo ya no la incluye.
+
+---
+
+### 0.1 Caché de catálogo, búsqueda y tendencias
+
+Las rutas `/catalog`, `/search` y `/trending` comparten una caché en memoria con TTL configurable. La respuesta incluye la cabecera `X-Cache`:
+
+| Valor | Significado |
+|-------|-------------|
+| `MISS` | Se consultó al proveedor y se guardó el resultado |
+| `HIT` | Se devolvió una entrada vigente |
+| `COALESCED` | Otra petición idéntica estaba en curso y se compartió el resultado |
+| `BYPASS` | La caché está desactivada |
+
+La clave incluye proveedor, página, género o consulta normalizada. Los errores y las respuestas vacías de catálogo/tendencias no se cachean. Se configura con `CATALOG_CACHE_TTL_SECONDS`, `SEARCH_CACHE_TTL_SECONDS`, `TRENDING_CACHE_TTL_SECONDS`, `CACHE_MAX_ENTRIES` y `DISABLE_CACHE`.
 
 ---
 
