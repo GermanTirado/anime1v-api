@@ -1,8 +1,11 @@
-name: E2E
+name: E2E and Deploy
 
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   e2e:
@@ -29,3 +32,45 @@ jobs:
 
       - name: Run E2E tests
         run: npm run test:e2e
+
+  deploy:
+    name: Deploy to MacMini-HomeLab
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop-despliegue'
+
+    runs-on: [self-hosted, linux, x64, homelab]
+    timeout-minutes: 15
+
+    concurrency:
+      group: anime1v-api-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy Anime1v API
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          cd /home/ravage/anime1v-api
+
+          echo "Actualizando repositorio..."
+          git fetch origin develop-despliegue
+          git checkout develop-despliegue
+          git reset --hard origin/develop-despliegue
+
+          echo "Reconstruyendo contenedor..."
+          docker compose up -d --build --remove-orphans
+
+          echo "Comprobando disponibilidad..."
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3100/ >/dev/null; then
+              echo "Anime1v API está disponible."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "La API no respondió correctamente."
+          docker compose ps
+          docker compose logs --tail=100
+          exit 1
