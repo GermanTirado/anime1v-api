@@ -11,7 +11,7 @@ const downloadService = require("./services/download.service");
 const { ApiError } = require("./utils/api-error");
 
 const app = express();
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 3100);
 
 if (String(process.env.TRUST_PROXY).toLowerCase() === "true") {
   app.set("trust proxy", 1);
