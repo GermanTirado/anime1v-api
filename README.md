@@ -70,6 +70,7 @@ Si utilizas este código en proyectos, sitios web o aplicaciones, el **Core Engi
 - **Búsqueda Concurrente**: Motor con `Promise.all` para consultar todos los proveedores al mismo tiempo.
 - **Catálogo Multi-Proveedor**: El endpoint `/catalog` soporta `provider` (JKAnime por defecto, AnimeAV1 y AnimeFLV); si el proveedor no soporta catálogo, hace fallback al proveedor por defecto y lo indica en la respuesta. `/trending` expone el ranking real de popularidad cuando el proveedor lo ofrece.
 - **UI Multi-Proveedor y Tema**: Selectores de proveedor en búsqueda y catálogo, filtros por slug real y tema claro / oscuro / sistema con persistencia.
+- **Modo TV (en desarrollo)**: Navegación espacial con el D-pad del control remoto, layout 10-foot y foco visible para usar la SPA en el navegador de un Smart TV sin cursor, al estilo de una app nativa.
 - **Poster Autogenerado (AnimeAV1)**: Si el scraper no detecta un campo de imagen en la respuesta, se construye automáticamente la URL desde el CDN de AnimeAV1 (`https://cdn.animeav1.com/covers/{id}.jpg`).
 - **Resolución de Streams en Paralelo**: El endpoint `/resolve` ejecuta todos los servidores de video al mismo tiempo con `Promise.any`, entregando el primero que resuelva sin esperar a los demás.
 - **Browser Global Singleton (Puppeteer)**: Una única instancia compartida de Chromium con semáforo de concurrencia (`MAX_CONCURRENT_PAGES`), eliminando procesos zombie y reduciendo el consumo de RAM.
@@ -178,6 +179,97 @@ La interfaz web incluida en `public/` ha sido completamente rediseñada para ofr
   - `#/anime/<url-codificada>` — detalle y episodios
   - `#/ver/<url-codificada>?ep=<n>&anime=<url>&variant=SUB|DUB` — reproducción
   - `#/descargas` — reservado para el bloque 3.4
+
+---
+
+## Modo TV (10-foot UI) — En desarrollo
+
+La web actual está pensada para escritorio y móvil. El **Modo TV** reutiliza la misma SPA, el mismo BFF y el mismo motor de reproducción, pero cambia por completo la capa de interacción para que funcione en el navegador de un Smart TV con el **D-pad del control remoto**, sin cursor y sin depender del scroll del navegador.
+
+### Objetivo
+
+- Navegar con flechas (arriba / abajo / izquierda / derecha) y confirmar con OK.
+- Volver con el botón Atrás del remoto sin salir de la app.
+- Sentirse como una app nativa tipo Netflix: filas horizontales, foco visible y auto-scroll.
+- Mantener el modo escritorio / móvil intacto.
+
+### Activación
+
+- `/?tv=1` activa el modo TV (también se conserva al navegar por los deep links).
+- Ruta dedicada `/tv` como alias.
+- Toggle "Modo TV" persistido en `localStorage` (`cypher-tv-mode`).
+- No se detecta solo por User-Agent: los UA de Smart TV son inconsistentes.
+
+### Arquitectura (Opción A: modo dentro de la misma SPA)
+
+Se comparten `api.js`, `providers.js`, `state.js`, `router.js`, `navigation.js`, `library.js` y `player.js`. La capa TV se carga solo cuando el modo está activo y añade:
+
+- `public/tv/tv.css`: layout 10-foot, foco, safe area y filas.
+- `public/tv/focus.js`: motor de navegación espacial.
+- `public/tv/remote.js`: mapeo de teclas Tizen / webOS / Android TV.
+- `public/tv/rows.js`: carruseles horizontales y memoria de foco.
+- `public/tv.js`: bootstrap del modo TV.
+
+### Navegación espacial
+
+- Candidatos: `[data-tv-focusable]` visibles en la vista activa.
+- Cada flecha calcula el siguiente elemento por geometría (`getBoundingClientRect`), con penalización por desalineación.
+- `focus({ preventScroll: true })` + `scrollIntoView({ block: 'nearest', inline: 'center' })`.
+- Se conserva el foco por vista y por fila para que "Atrás" regrese donde estaba.
+- `preventDefault()` en las flechas para evitar el scroll nativo.
+- Enter / OK ejecuta la acción; Atrás usa el historial de la SPA.
+
+### Teclas del remoto
+
+| Acción | Tizen | webOS | Android TV |
+|---|---|---|---|
+| Flechas | 37–40 | 37–40 | DPAD |
+| OK | 13 | 13 | 23 |
+| Atrás | 10009 | 461 | 4 / Back |
+| Play / Pausa | 415 / 19 | 415 | 85 |
+| Avance / Retroceso | 417 / 412 | 417 / 412 | 90 / 89 |
+
+- Se leen `event.keyCode` y `event.key` (los TV no siempre rellenan `key`).
+- En Tizen se registran con `tizen.tvinputdevice.registerKeyBatch([...])`.
+
+### Layout 10-foot
+
+- Base 1920×1080 con el contenido dentro del 90% central (overscan ~5%).
+- Barra superior compacta en lugar de sidebar; secciones en filas horizontales.
+- 6–7 tarjetas visibles por fila, tipografía mínima de 18–20 px.
+- Foco con `outline` grueso, `scale` y `box-shadow`; `cursor: none`.
+- Sin `backdrop-filter`, blur ni animaciones pesadas (hardware limitado).
+
+### Reproductor en TV
+
+- Prioriza `<video>` + HLS.js; el iframe queda como último recurso.
+- Controles overlay grandes, auto-ocultables y operables con flechas / OK.
+- Flechas = seek ±10 s, OK = play/pausa, Atrás = salir del reproductor.
+- Si el CDN bloquea por CORS/Referer, se evaluará un proxy de stream en el BFF.
+- Autoplay: al entrar desde una tarjeta hay gesto de usuario; por deep link se arranca silenciado o se muestra "Reproducir".
+
+### PWA
+
+- `public/manifest.webmanifest` con `display: fullscreen`, `orientation: landscape`, iconos 192/512/maskable y `start_url: "/?tv=1"`.
+- `public/sw.js` con precache del shell, `network-first` para `/api/bff/*` (nunca cachear: sesión y `no-store`) y `stale-while-revalidate` para imágenes.
+- El service worker exige HTTPS o `localhost`; en pruebas por LAN hay que configurar TLS.
+
+### Compatibilidad
+
+- Objetivo mínimo: Chromium 69+ (Tizen 5.5 / webOS 4); evaluar Chromium 53+ si el TV es más antiguo.
+- Build con esbuild target `chrome69` para transpilar `?.`, `??` y clases.
+- Evitar APIs sin fallback: `crypto.randomUUID`, `structuredClone`, `Array.at`, `dialog`, `:has()`.
+- Probar en Tizen Studio Emulator, webOS TV Simulator y TV real.
+
+### Fases del Modo TV
+
+1. Shell TV + layout de filas + foco espacial + teclas.
+2. Reproductor TV con controles por remoto.
+3. Búsqueda usable (teclado en pantalla o catálogo/filtros como vía principal).
+4. Manifest + Service Worker + iconos.
+5. Empaquetado Tizen `.wgt`, webOS `.ipk` o wrapper Android TV.
+
+> Estado: **planificado**. El modo escritorio / móvil no se modifica.
 
 ---
 
@@ -522,6 +614,8 @@ anime1v-api/
 
 > ⭐ = Archivo nuevo o modificado significativamente en la última actualización.
 
+> Los archivos del Modo TV (`public/tv/`, `public/manifest.webmanifest`, `public/sw.js`) se incorporarán en la Fase 5.
+
 ---
 
 ## Roadmap de Desarrollo - Anime1v API & Cypher Anime
@@ -586,7 +680,7 @@ Orden recomendado de implementación, de menor a mayor dependencia:
 
 1. **Proxy BFF** — seguridad base: la API Key deja de viajar al navegador y se habilita sesión, CSRF y rate limit por usuario.
 2. **Caché de catálogo y búsqueda** — reduce scraping repetido y mejora la latencia sin cambiar la arquitectura.
-3. **Aplicación PWA** — instalación y offline una vez que las rutas y la autenticación están estables.
+3. **Aplicación PWA y Modo TV** — instalación, offline y navegación 10-foot una vez que las rutas y la autenticación están estables.
 4. **Sincronización de biblioteca personal** — depende del BFF para identificar sesiones/dispositivos.
 5. **Dockerización Avanzada** — empaquetado y despliegue con la configuración ya consolidada.
 6. **SSE para descargas** — requiere que exista el bloque 3.4 de descargas.
@@ -599,6 +693,19 @@ Orden recomendado de implementación, de menor a mayor dependencia:
 - [ ] **Dockerización Avanzada**: Despliegue en 1-click mediante docker-compose con clúster Redis integrado y balanceador NGINX.
 - [ ] **SSE para descargas**: Sustituir el polling por eventos en tiempo real.
 - [ ] **Soporte Manga**: Extender la API base para raspar y leer capítulos de manga (ej. TMO).
+
+### Fase 5: Modo TV / Smart TV (10-foot UI) — Planificado
+
+Extiende la SPA con un modo de navegación espacial para el navegador de Smart TV, sin cursor y con el control remoto. Reutiliza el BFF, el router, la biblioteca y el reproductor existentes (Opción A: modo dentro de la misma SPA).
+
+- [ ] **Detección y activación**: `?tv=1`, `/tv` y toggle persistido en `localStorage`.
+- [ ] **Motor de navegación espacial**: flechas, OK, memoria de foco y auto-scroll de filas.
+- [ ] **Teclas del remoto**: Tizen, webOS y Android TV, incluido el botón Atrás.
+- [ ] **Layout 10-foot**: barra superior, filas horizontales, safe area y foco visible.
+- [ ] **Reproductor TV**: controles overlay operables por remoto y HLS directo.
+- [ ] **PWA**: manifest, service worker e iconos.
+- [ ] **Empaquetado**: Tizen `.wgt`, webOS `.ipk` o wrapper Android TV.
+- [ ] **Pruebas**: emuladores Tizen/webOS y TV real.
 
 ---
 
