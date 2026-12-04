@@ -1,0 +1,21 @@
+
+services:
+  my-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: my-api
+
+    restart: unless-stopped
+
+    ports:
+      - "3100:3100"
+
+    env_file:
+      - .env
+
+    volumes:
+      - ./downloads:/app/downloads
+
+    init: true
