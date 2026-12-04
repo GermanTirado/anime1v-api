@@ -8,11 +8,15 @@ import { escapeHtml } from '../utils/html.js';
 import { dom } from './dom.js';
 
 /**
- * Añade tarjetas al grid de resultados (catálogo o búsqueda).
+ * Añade tarjetas al grid indicado (catálogo, búsqueda o favoritos).
  * @param {Array<object>} results
  * @param {string} providerLabel
+ * @param {{ container?: HTMLElement, onRemove?: ((anime: object) => void) | null }} [options]
  */
-export function appendAnimeCards(results, providerLabel = '') {
+export function appendAnimeCards(results, providerLabel = '', options = {}) {
+  const container = options.container || dom.resultsGrid;
+  const onRemove = options.onRemove || null;
+
   results.forEach((anime) => {
     const card = document.createElement('div');
     card.className = 'anime-card';
@@ -39,10 +43,25 @@ export function appendAnimeCards(results, providerLabel = '') {
       </div>
     `;
 
+    if (onRemove) {
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'card-remove';
+      removeButton.title = 'Quitar de Mi lista';
+      removeButton.setAttribute('aria-label', 'Quitar de Mi lista');
+      removeButton.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+      removeButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        onRemove(anime);
+      });
+
+      card.querySelector('.card-image-wrapper').appendChild(removeButton);
+    }
+
     card.addEventListener('click', () => {
       navigate(routes.anime(anime.url));
     });
 
-    dom.resultsGrid.appendChild(card);
+    container.appendChild(card);
   });
 }

@@ -11,6 +11,12 @@ import { hideVideoLoader, showVideoLoader } from '../ui/feedback.js';
 import { showView } from '../ui/views.js';
 import { escapeHtml } from '../utils/html.js';
 import { loadIframePlayer, startVideoPlayer, stopVideoPlayer } from '../media/player.js';
+import {
+  getResumeTime,
+  markEpisodeCompleted,
+  recordEpisodeStart,
+  updateEpisodeProgress
+} from './library.js';
 
 const VARIANT_STORAGE_KEY = 'cypher-variant';
 const AUTONEXT_SECONDS = 5;
@@ -25,6 +31,7 @@ let lastAttemptedServer = null;
 let failedServers = new Set();
 let nextEpisode = null;
 let autonextTimer = null;
+let pendingResumeTime = 0;
 
 state.currentVariant = currentVariant;
 state.preferredVariant = preferredVariant;
@@ -150,6 +157,17 @@ function findNextDirectServer() {
   return currentServers
     .filter(isSupportedServer)
     .find((server) => !failedServers.has(server.url));
+}
+
+/**
+ * Devuelve el segundo desde el que debe arrancar el siguiente stream.
+ * Prioriza la posición actual al cambiar de servidor y, si aún no hay
+ * reproducción, el punto de reanudación guardado en la biblioteca.
+ * @returns {number}
+ */
+function getPlaybackStartAt() {
+  const current = Number(dom.mainPlayer.currentTime) || 0;
+  return current > 5 ? current : pendingResumeTime;
 }
 
 /**
@@ -317,6 +335,7 @@ export async function playEpisode(episodeUrl, episodeNumber, { variant = null } 
   cancelAutoNext();
   showView('player');
   stopVideoPlayer();
+  pendingResumeTime = 0;
 
   currentEpisodeData = null;
   currentServers = [];
@@ -367,6 +386,23 @@ export async function playEpisode(episodeUrl, episodeNumber, { variant = null } 
     currentVariant = chosenVariant;
     state.currentVariant = chosenVariant;
     updateVariantToggle(availability);
+
+    pendingResumeTime = getResumeTime({
+      animeUrl: state.currentAnimeUrl,
+      episodeUrl,
+      variant: chosenVariant
+    });
+
+    recordEpisodeStart({
+      animeUrl: state.currentAnimeUrl,
+      animeTitle:
+        state.currentAnimeData?.title || currentEpisodeData?.title || '',
+      image: state.currentAnimeData?.image,
+      providerId: state.currentAnimeData?.providerId,
+      episodeUrl,
+      episodeNumber,
+      variant: chosenVariant
+    });
 
     const servers = getVariantServers(currentEpisodeData, chosenVariant);
 
@@ -471,6 +507,7 @@ async function resolveMultiServer(servers, requestToken = episodeRequestId) {
       responseData.mediaType,
       winner?.url || servers[0]?.url,
       {
+        startAt: getPlaybackStartAt(),
         onPlaybackFailed: ({ reason }) => {
           if (token !== episodeRequestId) return;
           handlePlaybackFailure(winner, reason);
@@ -566,6 +603,7 @@ async function resolveSingleServer(embedUrl, serverName, options = {}) {
     <div class="spinner"></div>
     <p>Resolviendo enlace nativo de <strong>${escapeHtml(serverName)}</strong>...</p>
   `);
+  const startAt = getPlaybackStartAt();
   stopVideoPlayer();
 
   try {
@@ -586,6 +624,7 @@ async function resolveSingleServer(embedUrl, serverName, options = {}) {
         responseData.mediaType,
         embedUrl,
         {
+          startAt,
           onPlaybackFailed: ({ reason }) => {
             if (token !== episodeRequestId) return;
             handlePlaybackFailure(server, reason);
@@ -660,15 +699,34 @@ async function handleVariantChange(variant) {
   const availability = getVariantAvailability(currentEpisodeData);
   if ((availability[variant] || 0) === 0) return;
 
+  const currentTime = Number(dom.mainPlayer.currentTime) || 0;
+  const duration = Number(dom.mainPlayer.duration) || 0;
+
+  cancelAutoNext();
+  updateEpisodeProgress({ currentTime, duration }, { force: true });
+  stopVideoPlayer();
+
   currentVariant = variant;
   preferredVariant = variant;
   state.currentVariant = variant;
   state.preferredVariant = variant;
   persistPreferredVariant(variant);
+  pendingResumeTime = currentTime > 5 ? currentTime : 0;
 
-  cancelAutoNext();
   updateVariantToggle(availability);
-  stopVideoPlayer();
+
+  recordEpisodeStart({
+    animeUrl: state.currentAnimeUrl,
+    animeTitle:
+      state.currentAnimeData?.title || currentEpisodeData?.title || '',
+    image: state.currentAnimeData?.image,
+    providerId: state.currentAnimeData?.providerId,
+    episodeUrl: state.currentEpisodeUrl,
+    episodeNumber: state.currentEpisodeNumber,
+    variant,
+    currentTime,
+    duration
+  });
 
   if (state.currentEpisodeUrl) {
     replaceHash(
@@ -729,11 +787,40 @@ export function cancelAutoNext() {
 
 export function initEpisodeControls() {
   dom.mainPlayer.addEventListener('ended', () => {
+    markEpisodeCompleted();
     if (nextEpisode) scheduleAutoNext();
   });
 
   dom.mainPlayer.addEventListener('play', () => {
     if (!dom.mainPlayer.ended) cancelAutoNext();
+  });
+
+  dom.mainPlayer.addEventListener('playing', () => {
+    pendingResumeTime = 0;
+  });
+
+  dom.mainPlayer.addEventListener('timeupdate', () => {
+    updateEpisodeProgress({
+      currentTime: dom.mainPlayer.currentTime,
+      duration: dom.mainPlayer.duration
+    });
+  });
+
+  dom.mainPlayer.addEventListener('pause', () => {
+    if (dom.mainPlayer.ended) return;
+
+    updateEpisodeProgress(
+      {
+        currentTime: dom.mainPlayer.currentTime,
+        duration: dom.mainPlayer.duration
+      },
+      { force: true }
+    );
+  });
+
+  window.addEventListener('player:stop', (event) => {
+    const { currentTime = 0, duration = 0 } = event.detail || {};
+    updateEpisodeProgress({ currentTime, duration }, { force: true });
   });
 
   window.addEventListener('player:stop', cancelAutoNext);

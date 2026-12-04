@@ -455,10 +455,10 @@ Mejoras para la aplicación web orientadas a la retención de usuarios.
 - [x] **Controles de reproductor**: Atajos de teclado, Picture-in-Picture, velocidad y reintento de servidor.
 - [x] **Auto-siguiente**: Reproduce el siguiente episodio con cuenta atrás de 5 segundos.
 
-#### 3.3 Biblioteca personal
-- [ ] **Continuar viendo**: Guardar progreso, episodio y variante en LocalStorage / IndexedDB.
-- [ ] **Favoritos / Mi lista**: Colección personal visible desde la navegación.
-- [ ] **Historial de episodios**: Últimos reproducidos con acceso rápido.
+#### 3.3 Biblioteca personal ✅
+- [x] **Continuar viendo**: Guardar progreso, episodio y variante en LocalStorage / IndexedDB.
+- [x] **Favoritos / Mi lista**: Colección personal visible desde la navegación.
+- [x] **Historial de episodios**: Últimos reproducidos con acceso rápido.
 
 #### 3.4 Descargas
 - [ ] **Descarga individual**: Modal con variante, servidor preferido y calidad.

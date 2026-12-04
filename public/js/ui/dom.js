@@ -24,12 +24,14 @@ export const dom = {
     search: document.getElementById('search-view'),
     detail: document.getElementById('detail-view'),
     player: document.getElementById('player-view'),
+    library: document.getElementById('library-view'),
   },
 
   // Navegación
   nav: {
     home: document.getElementById('nav-home'),
     popular: document.getElementById('nav-popular'),
+    library: document.getElementById('nav-library'),
     downloads: document.getElementById('nav-downloads'),
   },
   btnBackToSearch: document.getElementById('btn-back-to-search'),
@@ -42,7 +44,15 @@ export const dom = {
   animePoster: document.getElementById('anime-poster'),
   animeGenres: document.getElementById('anime-genres'),
   animeStatus: document.getElementById('anime-status'),
+  animeFavoriteBtn: document.getElementById('anime-favorite-btn'),
+  animeFavoriteLabel: document.getElementById('anime-favorite-label'),
   episodesGrid: document.getElementById('episodes-grid'),
+
+  // Biblioteca personal
+  continueGrid: document.getElementById('continue-grid'),
+  favoritesGrid: document.getElementById('favorites-grid'),
+  historyList: document.getElementById('history-list'),
+  libraryClearHistory: document.getElementById('library-clear-history'),
 
   // Panel del reproductor
   playingTitle: document.getElementById('playing-title'),

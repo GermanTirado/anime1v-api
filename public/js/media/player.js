@@ -9,6 +9,7 @@ import { hideVideoLoader } from '../ui/feedback.js';
 
 let hlsInstance = null;
 let videoWatchdogTimer = null;
+let pendingSeekHandler = null;
 
 const VIDEO_TRACK_WATCHDOG_MS = 5000;
 const PLAYBACK_RATE_STORAGE_KEY = 'cypher-playback-rate';
@@ -232,6 +233,48 @@ function clearVideoWatchdog() {
   }
 }
 
+function clearPendingSeek() {
+  if (!pendingSeekHandler) return;
+
+  dom.mainPlayer.removeEventListener('loadedmetadata', pendingSeekHandler);
+  dom.mainPlayer.removeEventListener('canplay', pendingSeekHandler);
+  pendingSeekHandler = null;
+}
+
+/**
+ * Reanuda el stream en el segundo indicado cuando el navegador ya conoce
+ * la duración. Se usa para "Continuar viendo" y al cambiar de servidor.
+ * @param {number} startAt
+ */
+function applyStartTime(startAt) {
+  const target = Number(startAt) || 0;
+  if (target <= 0) return;
+
+  const handler = () => {
+    if (dom.mainPlayer.readyState < 1) return;
+
+    const duration = Number(dom.mainPlayer.duration) || 0;
+    if (duration > 0 && target >= duration - 1) {
+      clearPendingSeek();
+      return;
+    }
+
+    try {
+      dom.mainPlayer.currentTime = target;
+    } catch (_error) {
+      // El navegador puede rechazar el seek si el stream aún no está listo.
+      return;
+    }
+
+    clearPendingSeek();
+  };
+
+  clearPendingSeek();
+  pendingSeekHandler = handler;
+  dom.mainPlayer.addEventListener('loadedmetadata', handler);
+  dom.mainPlayer.addEventListener('canplay', handler);
+}
+
 /**
  * Detecta streams cuyo audio suena pero el vídeo no se decodifica (por
  * ejemplo AV1 de 10 bits o HEVC en navegadores sin soporte). En ese caso
@@ -285,7 +328,8 @@ function isHlsLevelPlayable(level) {
 export function startVideoPlayer(url, mediaType, fallbackUrl = null, options = {}) {
   stopVideoPlayer();
 
-  const { onPlaybackFailed = null } = options;
+  const { onPlaybackFailed = null, startAt = 0 } = options;
+  applyStartTime(startAt);
 
   if (fallbackUrl) {
     dom.playerExternalBtn.style.display = 'flex';
@@ -441,7 +485,21 @@ export function startVideoPlayer(url, mediaType, fallbackUrl = null, options = {
  */
 export function stopVideoPlayer() {
   clearVideoWatchdog();
+  clearPendingSeek();
+
+  const currentTime = Number(dom.mainPlayer.currentTime) || 0;
+  const duration = Number(dom.mainPlayer.duration) || 0;
+
   dom.mainPlayer.pause();
+
+  if (currentTime > 0) {
+    window.dispatchEvent(
+      new CustomEvent('player:stop', {
+        detail: { currentTime, duration }
+      })
+    );
+  }
+
   dom.mainPlayer.removeAttribute('src');
   dom.mainPlayer.load();
   dom.mainPlayer.onerror = null;

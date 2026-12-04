@@ -6,11 +6,11 @@ import { dom } from './dom.js';
 import { state } from '../state.js';
 import { stopVideoPlayer } from '../media/player.js';
 
-const VIEW_NAMES = ['search', 'detail', 'player'];
+const VIEW_NAMES = ['search', 'detail', 'player', 'library'];
 
 /**
  * Cambia la vista activa de la SPA y detiene el reproductor al salir de él.
- * @param {'search' | 'detail' | 'player'} viewName
+ * @param {'search' | 'detail' | 'player' | 'library'} viewName
  */
 export function showView(viewName) {
   if (viewName !== 'player') {

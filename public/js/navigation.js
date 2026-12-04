@@ -26,6 +26,10 @@ export function downloadsHash() {
   return '#/descargas';
 }
 
+export function libraryHash() {
+  return '#/biblioteca';
+}
+
 export function searchHash(query, provider = '') {
   const params = new URLSearchParams();
   if (query) params.set('q', query);
@@ -64,6 +68,7 @@ export const routes = {
   home: homeHash,
   trending: trendingHash,
   downloads: downloadsHash,
+  library: libraryHash,
   search: searchHash,
   anime: animeHash,
   episode: episodeHash,
@@ -117,6 +122,10 @@ export function parseHash(hash = window.location.hash) {
 
   if (section === 'descargas') {
     return { name: 'downloads' };
+  }
+
+  if (section === 'biblioteca' || section === 'mi-lista') {
+    return { name: 'library' };
   }
 
   if (section === 'buscar') {

@@ -4,6 +4,7 @@
 
 import { loadAnimeDetail } from './features/detail.js';
 import { cancelAutoNext, playEpisode } from './features/episode.js';
+import { showLibrary } from './features/library.js';
 import { performSearch } from './features/search.js';
 import { showCatalogHome, showCatalogTrending } from './features/catalog.js';
 import { navigate, parseHash, replaceHash, routes } from './navigation.js';
@@ -138,6 +139,10 @@ async function handleRoute() {
 
     case 'downloads':
       showDownloadsPlaceholder();
+      return;
+
+    case 'library':
+      showLibrary();
       return;
 
     default:

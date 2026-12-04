@@ -4,6 +4,7 @@
 
 import { initCatalog } from './features/catalog.js';
 import { initEpisodeControls } from './features/episode.js';
+import { initLibraryControls } from './features/library.js';
 import { performSearch } from './features/search.js';
 import { initPlayerTools } from './media/player.js';
 import { getProviderLabel, loadProviders } from './providers.js';
@@ -41,6 +42,12 @@ function bindNavigation() {
     event.preventDefault();
     dom.searchInput.value = '';
     navigate(routes.trending());
+  });
+
+  dom.nav.library.addEventListener('click', (event) => {
+    event.preventDefault();
+    dom.searchInput.value = '';
+    navigate(routes.library());
   });
 
   dom.nav.downloads.addEventListener('click', (event) => {
@@ -82,6 +89,7 @@ async function init() {
   bindNavigation();
   initPlayerTools();
   initEpisodeControls();
+  initLibraryControls();
 
   await loadProviders();
   populateSearchProviderSelect(dom.searchProvider);

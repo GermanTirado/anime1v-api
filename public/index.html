@@ -44,6 +44,7 @@
       <nav class="nav-links">
         <a href="#" class="nav-item active" id="nav-home"><i class="fa-solid fa-house"></i> Inicio</a>
         <a href="#" class="nav-item" id="nav-popular"><i class="fa-solid fa-fire"></i> Tendencias</a>
+        <a href="#/biblioteca" class="nav-item" id="nav-library"><i class="fa-solid fa-bookmark"></i> Mi lista</a>
         <a href="#/descargas" class="nav-item" id="nav-downloads"><i class="fa-solid fa-download"></i> Descargas</a>
       </nav>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar tema">
@@ -116,6 +117,12 @@
                 <div class="anime-genres" id="anime-genres"></div>
                 <div>
                   <div class="anime-status" id="anime-status"></div>
+                </div>
+                <div class="anime-actions">
+                  <button class="anime-favorite-btn" id="anime-favorite-btn" type="button" aria-pressed="false" title="Añadir a Mi lista">
+                    <i class="fa-regular fa-bookmark"></i>
+                    <span id="anime-favorite-label">Mi lista</span>
+                  </button>
                 </div>
                 <p class="anime-synopsis" id="anime-description">Sinopsis del anime...</p>
               </div>
@@ -206,6 +213,40 @@
               <div class="servers-list" id="servers-list"></div>
             </div>
           </div>
+        </section>
+
+        <!-- PANTALLA 4: BIBLIOTECA PERSONAL -->
+        <section id="library-view" class="view-panel">
+          <div class="section-title library-header">
+            <div>
+              <h2>Mi biblioteca</h2>
+              <p>Continúa donde lo dejaste, guarda tus favoritos y revisa tu historial.</p>
+            </div>
+          </div>
+
+          <section class="library-section">
+            <div class="library-section-title">
+              <h3><i class="fa-solid fa-clock-rotate-left"></i> Continuar viendo</h3>
+            </div>
+            <div id="continue-grid" class="continue-grid"></div>
+          </section>
+
+          <section class="library-section">
+            <div class="library-section-title">
+              <h3><i class="fa-solid fa-bookmark"></i> Mi lista</h3>
+            </div>
+            <div id="favorites-grid" class="cards-grid"></div>
+          </section>
+
+          <section class="library-section">
+            <div class="library-section-title">
+              <h3><i class="fa-solid fa-history"></i> Historial</h3>
+              <button id="library-clear-history" class="library-clear-btn" type="button">
+                <i class="fa-solid fa-trash-can"></i> Limpiar historial
+              </button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </section>
         </section>
 
       </div>

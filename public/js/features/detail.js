@@ -8,6 +8,7 @@ import { state } from '../state.js';
 import { dom } from '../ui/dom.js';
 import { showView } from '../ui/views.js';
 import { escapeHtml } from '../utils/html.js';
+import { updateFavoriteButton } from './library.js';
 
 const ANIME_STATUS_DEFINITIONS = [
   {
@@ -125,6 +126,7 @@ export async function loadAnimeDetail(animeUrl, { show = true } = {}) {
   dom.animeGenres.innerHTML = '';
   dom.animeStatus.textContent = '';
   dom.animeStatus.className = 'anime-status';
+  updateFavoriteButton({ url: animeUrl });
   dom.episodesGrid.innerHTML =
     '<div style="grid-column:1/-1; text-align:center;">Cargando lista de capítulos...</div>';
 
@@ -165,6 +167,11 @@ function renderAnimeDetail(data) {
   dom.animeStatus.className = `anime-status anime-status-${status.key}`;
   dom.animeStatus.dataset.status = status.key;
   dom.animeStatus.title = `Estado: ${status.label}`;
+
+  updateFavoriteButton({
+    ...data,
+    url: state.currentAnimeUrl || data.url || '',
+  });
 
   // Póster
   const posterUrl = animeApi.imageUrl(data.image);
