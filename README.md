@@ -432,6 +432,8 @@ anime1v-api/
 │           └── html.js      # ⭐ Escape de HTML para render seguro
 ├── tests/
 │   └── e2e/run.js           # ⭐ Pruebas E2E con API mockeada
+├── docs/
+│   └── PLAN-SINCRONIZACION-FASE-4.md  # ⭐ Plan de sincronización de biblioteca
 ├── Apis/anime1v/            # Documentación de API pública
 └── .env.example
 ```
@@ -498,6 +500,7 @@ Mejoras para la aplicación web orientadas a la retención de usuarios.
 
 ### Fase 4: Nuevas Fronteras (Largo Plazo)
 - [ ] **Proxy BFF**: Ocultar la API Key del navegador y centralizar las llamadas al backend.
+- [ ] **Sincronización de biblioteca personal**: Favoritos, progreso e historial opcionales entre dispositivos mediante un código de vinculación ([plan detallado](docs/PLAN-SINCRONIZACION-FASE-4.md)).
 - [ ] **Caché de catálogo y búsqueda**: TTL configurable para reducir scraping repetido.
 - [ ] **SSE para descargas**: Sustituir el polling por eventos en tiempo real.
 - [ ] **Soporte Manga**: Extender la API base para raspar y leer capítulos de manga (ej. TMO).
