@@ -18,6 +18,41 @@
       }
     })();
   </script>
+  <script>
+    /*
+     * Modo TV: se decide antes del primer render para aplicar el layout
+     * 10-foot sin parpadeos. Prioridad: ?tv=1 / ?tv=0 > ruta /tv >
+     * preferencia guardada. No se detecta por User-Agent: los UA de Smart
+     * TV son inconsistentes y provocarían falsos positivos en escritorio.
+     */
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var forced = params.get('tv');
+        var stored = localStorage.getItem('cypher-tv-mode');
+        var tvPath = /^\/tv\/?$/.test(window.location.pathname);
+
+        var tv = forced === '1'
+          ? true
+          : forced === '0'
+            ? false
+            : tvPath
+              ? true
+              : stored === '1';
+
+        if (tv) {
+          document.documentElement.setAttribute('data-tv-mode', 'true');
+          if (forced === '1' || tvPath) {
+            localStorage.setItem('cypher-tv-mode', '1');
+          }
+        } else if (forced === '0') {
+          localStorage.setItem('cypher-tv-mode', '0');
+        }
+      } catch (_error) {
+        // Sin localStorage o URLSearchParams se mantiene el modo normal.
+      }
+    })();
+  </script>
   <title>Cypher Anime - Premium Streaming</title>
   <!-- SEO Meta Tags -->
   <meta name="description" content="Reproduce y transmite tu anime favorito en tiempo real en Cypher Anime, con calidad premium sin anuncios.">
@@ -27,6 +62,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="styles.css">
+  <!-- Modo TV: reglas limitadas a [data-tv-mode="true"] -->
+  <link rel="stylesheet" href="tv/tv.css">
   <!-- HLS.js CDN for playing .m3u8 files in all browsers -->
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.4.12/dist/hls.min.js"></script>
 </head>
@@ -44,16 +81,21 @@
         <h1>Cypher<span>Anime</span></h1>
       </div>
       <nav class="nav-links" aria-label="Navegación principal">
-        <a href="#" class="nav-item active" id="nav-home"><i class="fa-solid fa-house"></i> Inicio</a>
+        <a href="#" class="nav-item active" id="nav-home" data-tv-default><i class="fa-solid fa-house"></i> Inicio</a>
         <a href="#" class="nav-item" id="nav-popular"><i class="fa-solid fa-fire"></i> Tendencias</a>
         <a href="#/biblioteca" class="nav-item" id="nav-library"><i class="fa-solid fa-bookmark"></i> Mi lista</a>
         <a href="#/descargas" class="nav-item" id="nav-downloads"><i class="fa-solid fa-download"></i> Descargas</a>
+        <a href="#" class="nav-item tv-only-exit" id="nav-exit-tv"><i class="fa-solid fa-right-from-bracket"></i> Salir de TV</a>
       </nav>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar tema">
         <i class="fa-solid fa-circle-half-stroke" id="theme-icon"></i>
         <span class="theme-label" id="theme-label">Sistema</span>
       </button>
       <div class="sidebar-footer">
+        <button class="tv-toggle" id="tv-mode-toggle" type="button">
+          <i class="fa-solid fa-tv" aria-hidden="true"></i>
+          <span>Modo TV</span>
+        </button>
         <p>&copy; 2026 Cypher Anime</p>
       </div>
     </header>
@@ -90,6 +132,9 @@
             </label>
           </div>
 
+          <!-- Home del Modo TV: filas horizontales (solo activo con ?tv=1 o /tv) -->
+          <div id="tv-home" class="tv-home"></div>
+
           <!-- Filtros de Género Generados por JavaScript -->
           <div class="genre-filters" id="genre-filters"></div>
           
@@ -107,7 +152,7 @@
 
         <!-- PANTALLA 2: DETALLE DEL ANIME Y EPISODIOS -->
         <section id="detail-view" class="view-panel">
-          <button class="back-btn" id="btn-back-to-search"><i class="fa-solid fa-chevron-left"></i> Volver</button>
+          <button class="back-btn" id="btn-back-to-search" data-tv-default><i class="fa-solid fa-chevron-left"></i> Volver</button>
           
           <div class="anime-hero" id="anime-hero-banner">
             <div class="hero-overlay"></div>
@@ -141,7 +186,7 @@
 
         <!-- PANTALLA 3: REPRODUCTOR DE VIDEO -->
         <section id="player-view" class="view-panel">
-          <button class="back-btn" id="btn-back-to-detail"><i class="fa-solid fa-chevron-left"></i> Volver al anime</button>
+          <button class="back-btn" id="btn-back-to-detail" data-tv-default><i class="fa-solid fa-chevron-left"></i> Volver al anime</button>
           
           <div class="player-wrapper">
             <div class="player-header">
@@ -156,7 +201,7 @@
               </div>
             </div>
             
-            <div class="video-container" id="video-container">
+            <div class="video-container" id="video-container" tabindex="0" aria-label="Reproductor de video">
               <video id="main-player" controls crossorigin="anonymous"></video>
               <div class="video-loader" id="video-loader">
                 <div class="spinner"></div>

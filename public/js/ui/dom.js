@@ -11,6 +11,8 @@ export const dom = {
   genreFilters: document.getElementById('genre-filters'),
   catalogProvider: document.getElementById('catalog-provider'),
   scrollSentinel: document.getElementById('scroll-sentinel'),
+  tvHome: document.getElementById('tv-home'),
+  tvModeToggle: document.getElementById('tv-mode-toggle'),
   viewTitle: document.getElementById('view-title'),
   viewSubtitle: document.getElementById('view-subtitle'),
 

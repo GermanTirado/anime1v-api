@@ -16,6 +16,8 @@ import {
   populateSearchProviderSelect,
 } from './ui/provider-select.js';
 import { initTheme } from './ui/theme.js';
+import { initTvMode } from '../tv.js';
+import { isTvMode, setTvMode } from '../tv/mode.js';
 
 function submitSearch() {
   const query = dom.searchInput.value.trim();
@@ -70,6 +72,27 @@ function bindNavigation() {
       state.currentAnimeUrl ? routes.anime(state.currentAnimeUrl) : routes.home()
     );
   });
+
+  if (dom.tvModeToggle) {
+    dom.tvModeToggle.addEventListener('click', () => {
+      setTvMode(!isTvMode());
+    });
+  }
+
+  const tvExit = document.getElementById('nav-exit-tv');
+  if (tvExit) {
+    tvExit.addEventListener('click', (event) => {
+      event.preventDefault();
+      dom.searchInput.value = '';
+      navigate(routes.home());
+      setTvMode(false);
+    });
+  }
+
+  // El botón Atrás del remoto se traduce en la navegación interna de la SPA.
+  window.addEventListener('tv:back', () => {
+    goBack(routes.home());
+  });
 }
 
 function bindSearch() {
@@ -102,6 +125,9 @@ async function init() {
   populateCatalogProviderSelect(dom.catalogProvider);
 
   initCatalog();
+
+  // Capa de interacción TV (foco espacial, remoto y home de filas).
+  initTvMode();
 
   // El router decide la vista inicial (hash) y carga catálogo o deep link.
   initRouter();

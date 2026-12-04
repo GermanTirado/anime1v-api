@@ -501,6 +501,125 @@ async function main() {
       { timeout: 15000 }
     );
 
+    // 9. Modo TV: activación por /tv, filas, foco espacial y tecla Atrás.
+    const tvPage = await browser.newPage();
+    await tvPage.setViewport({ width: 1920, height: 1080 });
+    const tvErrors = [];
+    tvPage.on('pageerror', (error) => tvErrors.push(error.message));
+
+    await tvPage.setRequestInterception(true);
+    tvPage.on('request', (request) => {
+      const url = request.url();
+
+      if (!url.startsWith(BASE_URL)) {
+        request.abort().catch(() => {});
+        return;
+      }
+
+      const respond = (body) => {
+        request
+          .respond({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(body)
+          })
+          .catch(() => {});
+      };
+
+      if (url.includes('/api/bff/anime/providers')) {
+        respond(FIXTURES.providers);
+        return;
+      }
+      if (url.includes('/api/bff/anime/trending')) {
+        respond(FIXTURES.trending);
+        return;
+      }
+      if (url.includes('/api/bff/anime/catalog')) {
+        respond(FIXTURES.catalog);
+        return;
+      }
+
+      request.continue().catch(() => {});
+    });
+
+    await tvPage.goto(`${BASE_URL}/tv`, { waitUntil: 'domcontentloaded' });
+    await tvPage.waitForFunction(
+      () =>
+        document.querySelector('#search-view')?.classList.contains('tv-home-active') &&
+        document.querySelectorAll('#tv-home .tv-row').length >= 2,
+      { timeout: 15000 }
+    );
+
+    await tvPage.waitForFunction(
+      () => document.activeElement?.closest?.('#tv-home'),
+      { timeout: 10000 }
+    );
+
+    const tvBoot = await tvPage.evaluate(() => ({
+      tvMode: document.documentElement.getAttribute('data-tv-mode'),
+      rows: document.querySelectorAll('#tv-home .tv-row').length,
+      cards: document.querySelectorAll('#tv-home .anime-card').length,
+      focusInHome: Boolean(document.activeElement?.closest?.('#tv-home'))
+    }));
+    assert(tvBoot.tvMode === 'true', 'La ruta /tv debe activar data-tv-mode');
+    assert(tvBoot.rows >= 2, `Se esperaban filas TV, hay ${tvBoot.rows}`);
+    assert(tvBoot.cards >= 4, `Se esperaban tarjetas TV, hay ${tvBoot.cards}`);
+    assert(tvBoot.focusInHome, 'El foco inicial debe estar dentro del home TV');
+
+    const firstRow = await tvPage.evaluate(() =>
+      Array.from(document.querySelectorAll('#tv-home .tv-row')).indexOf(
+        document.activeElement.closest('.tv-row')
+      )
+    );
+    await tvPage.keyboard.press('ArrowDown');
+    await sleep(150);
+    const rowAfterDown = await tvPage.evaluate(() =>
+      Array.from(document.querySelectorAll('#tv-home .tv-row')).indexOf(
+        document.activeElement.closest('.tv-row')
+      )
+    );
+    assert(
+      rowAfterDown > firstRow,
+      `ArrowDown debe bajar de fila: ${firstRow} -> ${rowAfterDown}`
+    );
+
+    const urlBeforeRight = await tvPage.evaluate(() =>
+      document.activeElement.getAttribute('data-url')
+    );
+    await tvPage.keyboard.press('ArrowRight');
+    await sleep(150);
+    const urlAfterRight = await tvPage.evaluate(() =>
+      document.activeElement.getAttribute('data-url')
+    );
+    assert(
+      urlAfterRight && urlAfterRight !== urlBeforeRight,
+      'ArrowRight debe moverse dentro de la fila'
+    );
+
+    await tvPage.keyboard.press('Enter');
+    await tvPage.waitForFunction(
+      () => window.location.hash.startsWith('#/anime/'),
+      { timeout: 10000 }
+    );
+    await tvPage.waitForFunction(
+      () => document.querySelector('#detail-view.active'),
+      { timeout: 10000 }
+    );
+
+    await tvPage.keyboard.press('Escape');
+    await sleep(500);
+    const tvBack = await tvPage.evaluate(() => ({
+      homeActive: document.querySelector('#search-view')?.classList.contains('tv-home-active'),
+      hash: window.location.hash
+    }));
+    assert(
+      tvBack.homeActive,
+      `Atrás debe volver al home TV: ${JSON.stringify(tvBack)}`
+    );
+    assert(tvErrors.length === 0, `Errores en modo TV: ${JSON.stringify(tvErrors)}`);
+
+    await tvPage.close();
+
     assert(
       pageErrors.length === 0,
       `Errores de página inesperados: ${JSON.stringify(pageErrors)}`
@@ -516,8 +635,9 @@ async function main() {
     console.log('PASS Búsqueda unificada');
     console.log('PASS Rate limit muestra toast y el reintento recupera la vista');
     console.log('PASS Skip link, tarjetas con role=link y navegación por teclado');
+    console.log('PASS Modo TV: /tv, filas, foco espacial y Atrás');
     console.log('PASS Sin errores de página');
-    console.log('SUMMARY 11/11');
+    console.log('SUMMARY 12/12');
   } finally {
     if (browser) await browser.close();
     server.kill('SIGTERM');

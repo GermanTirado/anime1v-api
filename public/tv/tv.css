@@ -1,0 +1,696 @@
+/* ==========================================================================
+   MODO TV — Layout 10-foot, foco y filas horizontales
+   Todas las reglas están limitadas a [data-tv-mode="true"] para no afectar
+   al modo escritorio / móvil.
+   ========================================================================== */
+
+/* El enlace de salida solo existe en el modo TV */
+.tv-only-exit {
+  display: none;
+}
+
+/* Botón de escritorio para entrar al modo TV */
+.tv-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.tv-toggle:hover {
+  color: var(--accent-indigo);
+  border-color: var(--accent-indigo);
+}
+
+.tv-toggle i {
+  color: var(--accent-indigo);
+}
+
+/* Home TV: oculto por defecto, visible solo con la clase de la vista */
+#tv-home {
+  display: none;
+}
+
+#search-view.tv-home-active #tv-home {
+  display: block;
+}
+
+#search-view.tv-home-active #genre-filters,
+#search-view.tv-home-active #results-grid,
+#search-view.tv-home-active #scroll-sentinel,
+#search-view.tv-home-active .section-title .catalog-provider-picker {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Tokens y base del modo TV
+   ========================================================================== */
+
+:root[data-tv-mode="true"] {
+  color-scheme: dark;
+
+  --bg-primary: #05070d;
+  --bg-secondary: #0d1220;
+  --bg-tertiary: #161d2f;
+
+  --text-main: #f8fafc;
+  --text-muted: #a8b3c7;
+  --border-color: rgba(148, 163, 184, 0.2);
+
+  --accent-indigo: #6366f1;
+  --accent-indigo-light: rgba(99, 102, 241, 0.2);
+  --accent-blue: #38bdf8;
+  --accent-blue-light: rgba(56, 189, 248, 0.16);
+}
+
+:root[data-tv-mode="true"] body {
+  height: 100vh;
+  overflow: hidden;
+  cursor: none;
+  background:
+    radial-gradient(circle at 50% -20%, rgba(99, 102, 241, 0.18), transparent 55%),
+    var(--bg-primary);
+}
+
+:root[data-tv-mode="true"] * {
+  cursor: none !important;
+}
+
+:root[data-tv-mode="true"] ::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+:root[data-tv-mode="true"] .app-container {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Barra superior en lugar de sidebar */
+:root[data-tv-mode="true"] .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  flex-direction: row;
+  align-items: center;
+  padding: 2.2vh 5vw;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 7, 13, 0.98) 0%,
+    rgba(5, 7, 13, 0.9) 72%,
+    rgba(5, 7, 13, 0) 100%
+  );
+  border-right: 0;
+  z-index: 500;
+}
+
+:root[data-tv-mode="true"] .logo-area {
+  margin: 0 3vw 0 0;
+  padding-left: 0;
+}
+
+:root[data-tv-mode="true"] .logo-area h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+
+:root[data-tv-mode="true"] .nav-links {
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 0.6vw;
+}
+
+:root[data-tv-mode="true"] .nav-item {
+  padding: 1.2vh 1.4vw;
+  border-radius: 0.7vw;
+  font-size: 19px;
+  gap: 0.8vw;
+}
+
+:root[data-tv-mode="true"] .nav-item i {
+  font-size: 19px;
+}
+
+:root[data-tv-mode="true"] .tv-only-exit {
+  display: flex;
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+:root[data-tv-mode="true"] .theme-toggle,
+:root[data-tv-mode="true"] .sidebar-footer,
+:root[data-tv-mode="true"] .tv-toggle {
+  display: none !important;
+}
+
+:root[data-tv-mode="true"] .main-content {
+  width: 100%;
+  height: 100vh;
+  padding: 13vh 5vw 6vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-padding-top: 13vh;
+}
+
+/* ==========================================================================
+   Barra de búsqueda y encabezados
+   ========================================================================== */
+
+:root[data-tv-mode="true"] .top-bar {
+  justify-content: flex-start;
+  gap: 1.4vw;
+  margin-bottom: 3vh;
+}
+
+:root[data-tv-mode="true"] .search-box {
+  max-width: 46vw;
+}
+
+:root[data-tv-mode="true"] #search-input {
+  height: 64px;
+  font-size: 20px;
+}
+
+:root[data-tv-mode="true"] #search-btn {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+}
+
+:root[data-tv-mode="true"] .provider-picker {
+  min-height: 64px;
+  padding: 0 1vw;
+}
+
+:root[data-tv-mode="true"] .provider-select {
+  max-width: 18vw;
+  font-size: 18px;
+}
+
+:root[data-tv-mode="true"] .section-title {
+  margin-bottom: 3vh;
+}
+
+:root[data-tv-mode="true"] .section-title h2 {
+  font-size: 42px;
+  letter-spacing: -1px;
+}
+
+:root[data-tv-mode="true"] .section-title p {
+  font-size: 19px;
+}
+
+:root[data-tv-mode="true"] .back-btn {
+  margin-bottom: 3vh;
+  padding: 1.4vh 1.4vw;
+  font-size: 20px;
+}
+
+/* ==========================================================================
+   Tarjetas, filtros y cuadrícula
+   ========================================================================== */
+
+:root[data-tv-mode="true"] .cards-grid {
+  grid-template-columns: repeat(auto-fill, minmax(12.5vw, 1fr));
+  gap: 1.6vw;
+  margin-bottom: 4vh;
+}
+
+:root[data-tv-mode="true"] .anime-card {
+  border-radius: 1vw;
+}
+
+:root[data-tv-mode="true"] .card-title {
+  font-size: 18px;
+}
+
+:root[data-tv-mode="true"] .card-meta {
+  font-size: 14px;
+}
+
+:root[data-tv-mode="true"] .card-badge {
+  top: 0.8vw;
+  right: 0.8vw;
+  padding: 0.5vh 0.6vw;
+  font-size: 11px;
+}
+
+:root[data-tv-mode="true"] .card-rank {
+  left: 0.8vw;
+  bottom: 0.8vw;
+  font-size: 13px;
+}
+
+:root[data-tv-mode="true"] .genre-filters {
+  gap: 0.8vw;
+  margin-bottom: 3vh;
+}
+
+:root[data-tv-mode="true"] .genre-chip {
+  padding: 1.2vh 1.2vw;
+  font-size: 18px;
+}
+
+:root[data-tv-mode="true"] .scroll-sentinel {
+  padding: 4vh 0;
+  font-size: 18px;
+}
+
+/* ==========================================================================
+   Home TV: filas horizontales
+   ========================================================================== */
+
+:root[data-tv-mode="true"] .tv-row {
+  margin-bottom: 4vh;
+}
+
+:root[data-tv-mode="true"] .tv-row-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2vw;
+  margin-bottom: 0.6vh;
+  padding: 0 0.4vw;
+}
+
+:root[data-tv-mode="true"] .tv-row-heading h3 {
+  font-size: 28px;
+  letter-spacing: -0.5px;
+}
+
+:root[data-tv-mode="true"] .tv-row-heading span {
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+:root[data-tv-mode="true"] .tv-row-track {
+  display: flex;
+  gap: 1.2vw;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2.6vh 0.4vw;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.4vw;
+}
+
+:root[data-tv-mode="true"] .tv-row-track .anime-card {
+  flex: 0 0 13vw;
+  scroll-snap-align: start;
+}
+
+:root[data-tv-mode="true"] .tv-continue-card {
+  display: flex;
+  flex: 0 0 25vw;
+  align-items: center;
+  gap: 1.2vw;
+  padding: 1.4vh 1vw;
+  background: linear-gradient(
+    135deg,
+    rgba(30, 41, 59, 0.95),
+    rgba(13, 18, 32, 0.95)
+  );
+  border: 1px solid var(--border-color);
+  border-radius: 1vw;
+  color: var(--text-main);
+  text-align: left;
+  font-family: var(--font-body);
+  scroll-snap-align: start;
+}
+
+:root[data-tv-mode="true"] .tv-continue-poster {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 7.5vw;
+  height: 11vh;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+  border-radius: 0.6vw;
+  color: var(--text-muted);
+  font-size: 24px;
+}
+
+:root[data-tv-mode="true"] .tv-continue-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-tv-mode="true"] .tv-continue-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vh;
+  min-width: 0;
+}
+
+:root[data-tv-mode="true"] .tv-continue-eyebrow {
+  color: var(--accent-blue);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-tv-mode="true"] .tv-continue-title {
+  overflow: hidden;
+  font-size: 19px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-tv-mode="true"] .tv-continue-progress {
+  height: 6px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+:root[data-tv-mode="true"] .tv-continue-progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent-indigo);
+}
+
+:root[data-tv-mode="true"] .tv-skeleton {
+  flex: 0 0 13vw;
+  height: 19.5vw;
+  background: #111827;
+  border-radius: 1vw;
+  animation: tv-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes tv-pulse {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+
+:root[data-tv-mode="true"] .tv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5vh;
+  padding: 8vh 4vw;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+:root[data-tv-mode="true"] .tv-empty i {
+  color: var(--accent-indigo);
+  font-size: 48px;
+}
+
+:root[data-tv-mode="true"] .tv-empty h3 {
+  color: var(--text-main);
+  font-size: 30px;
+}
+
+:root[data-tv-mode="true"] .tv-empty p {
+  font-size: 19px;
+}
+
+:root[data-tv-mode="true"] .tv-retry {
+  padding: 1.4vh 1.6vw;
+  background: var(--accent-indigo);
+  border: 0;
+  border-radius: 0.7vw;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Detalle, episodios y biblioteca
+   ========================================================================== */
+
+:root[data-tv-mode="true"] .anime-hero {
+  min-height: 44vh;
+  margin-bottom: 4vh;
+  padding: 4vh 4vw;
+  border-radius: 1.2vw;
+}
+
+:root[data-tv-mode="true"] .hero-content {
+  gap: 3vw;
+}
+
+:root[data-tv-mode="true"] .hero-poster {
+  width: 16vw;
+  height: 24vw;
+  border-radius: 0.8vw;
+}
+
+:root[data-tv-mode="true"] #anime-title {
+  margin-bottom: 1.6vh;
+  font-size: 3.2vw;
+}
+
+:root[data-tv-mode="true"] .anime-synopsis {
+  max-width: 60vw;
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+:root[data-tv-mode="true"] .anime-badge,
+:root[data-tv-mode="true"] .anime-status {
+  font-size: 15px;
+}
+
+:root[data-tv-mode="true"] .genre-tag {
+  padding: 0.6vh 0.8vw;
+  font-size: 15px;
+}
+
+:root[data-tv-mode="true"] .anime-favorite-btn {
+  padding: 1.2vh 1.4vw;
+  font-size: 18px;
+}
+
+:root[data-tv-mode="true"] .episodes-container h3 {
+  margin-bottom: 2vh;
+  font-size: 28px;
+}
+
+:root[data-tv-mode="true"] .episodes-grid {
+  grid-template-columns: repeat(auto-fill, minmax(7vw, 1fr));
+  gap: 1vw;
+}
+
+:root[data-tv-mode="true"] .episode-btn {
+  padding: 1.4vh 0.8vw;
+  font-size: 19px;
+}
+
+:root[data-tv-mode="true"] .library-section {
+  margin-bottom: 4vh;
+}
+
+:root[data-tv-mode="true"] .library-section-title h3 {
+  font-size: 28px;
+}
+
+:root[data-tv-mode="true"] .continue-grid {
+  gap: 1.4vw;
+}
+
+:root[data-tv-mode="true"] .continue-card {
+  border-radius: 1vw;
+}
+
+:root[data-tv-mode="true"] .history-item {
+  padding: 1.2vh 1vw;
+  font-size: 18px;
+}
+
+:root[data-tv-mode="true"] .library-empty {
+  padding: 4vh 2vw;
+  font-size: 18px;
+}
+
+/* ==========================================================================
+   Reproductor
+   ========================================================================== */
+
+:root[data-tv-mode="true"] .player-wrapper {
+  max-width: 92vw;
+}
+
+:root[data-tv-mode="true"] .player-header h2 {
+  font-size: 34px;
+}
+
+:root[data-tv-mode="true"] .player-header p {
+  font-size: 18px;
+}
+
+:root[data-tv-mode="true"] .video-container {
+  border-radius: 1vw;
+}
+
+:root[data-tv-mode="true"] .player-controls-row {
+  gap: 1vw;
+  margin-bottom: 3vh;
+}
+
+:root[data-tv-mode="true"] .player-control-btn {
+  padding: 1.6vh 1vw;
+  font-size: 19px;
+}
+
+:root[data-tv-mode="true"] .player-tools-row {
+  gap: 1vw;
+  margin-bottom: 3vh;
+}
+
+:root[data-tv-mode="true"] .player-tool-btn,
+:root[data-tv-mode="true"] .player-speed-picker {
+  padding: 1.2vh 1vw;
+  font-size: 17px;
+}
+
+:root[data-tv-mode="true"] .player-shortcuts-hint {
+  font-size: 15px;
+}
+
+:root[data-tv-mode="true"] .server-selection-panel {
+  margin-top: 3vh;
+}
+
+:root[data-tv-mode="true"] .server-selection-panel h4 {
+  font-size: 24px;
+}
+
+:root[data-tv-mode="true"] .servers-list {
+  gap: 1vw;
+}
+
+:root[data-tv-mode="true"] .server-btn {
+  padding: 1.4vh 1vw;
+  font-size: 18px;
+}
+
+:root[data-tv-mode="true"] .variant-btn {
+  padding: 1vh 1.2vw;
+  font-size: 17px;
+}
+
+:root[data-tv-mode="true"] .autonext-card {
+  font-size: 18px;
+}
+
+/* ==========================================================================
+   Foco visible (clave en TV: :focus, no :focus-visible)
+   ========================================================================== */
+
+:root[data-tv-mode="true"] :focus {
+  outline: 4px solid #ffffff;
+  outline-offset: 3px;
+}
+
+:root[data-tv-mode="true"] .anime-card:focus,
+:root[data-tv-mode="true"] .episode-btn:focus,
+:root[data-tv-mode="true"] .genre-chip:focus,
+:root[data-tv-mode="true"] .nav-item:focus,
+:root[data-tv-mode="true"] .server-btn:focus,
+:root[data-tv-mode="true"] .player-control-btn:focus,
+:root[data-tv-mode="true"] .player-tool-btn:focus,
+:root[data-tv-mode="true"] .back-btn:focus,
+:root[data-tv-mode="true"] .variant-btn:focus,
+:root[data-tv-mode="true"] .anime-favorite-btn:focus,
+:root[data-tv-mode="true"] .continue-card:focus,
+:root[data-tv-mode="true"] .tv-continue-card:focus,
+:root[data-tv-mode="true"] .history-item:focus,
+:root[data-tv-mode="true"] .tv-retry:focus {
+  position: relative;
+  z-index: 40;
+  outline: 4px solid #ffffff;
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 8px rgba(99, 102, 241, 0.65),
+    0 20px 45px rgba(0, 0, 0, 0.65);
+  transform: scale(1.05);
+}
+
+:root[data-tv-mode="true"] #video-container:focus {
+  outline: 4px solid #ffffff;
+  outline-offset: 4px;
+}
+
+:root[data-tv-mode="true"] #search-input:focus,
+:root[data-tv-mode="true"] .provider-select:focus {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Notificaciones
+   ========================================================================== */
+
+:root[data-tv-mode="true"] .toast-container {
+  right: 3vw;
+  bottom: 4vh;
+  width: 32vw;
+}
+
+:root[data-tv-mode="true"] .toast {
+  padding: 1.8vh 1.2vw;
+  border-radius: 1vw;
+}
+
+:root[data-tv-mode="true"] .toast-title {
+  font-size: 19px;
+}
+
+:root[data-tv-mode="true"] .toast-message {
+  font-size: 17px;
+}
+
+/* ==========================================================================
+   Accesibilidad y rendimiento
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-tv-mode="true"] .tv-skeleton {
+    animation: none;
+  }
+
+  :root[data-tv-mode="true"] .anime-card:focus,
+  :root[data-tv-mode="true"] .episode-btn:focus,
+  :root[data-tv-mode="true"] .genre-chip:focus,
+  :root[data-tv-mode="true"] .nav-item:focus,
+  :root[data-tv-mode="true"] .server-btn:focus,
+  :root[data-tv-mode="true"] .player-control-btn:focus,
+  :root[data-tv-mode="true"] .player-tool-btn:focus,
+  :root[data-tv-mode="true"] .back-btn:focus,
+  :root[data-tv-mode="true"] .variant-btn:focus,
+  :root[data-tv-mode="true"] .anime-favorite-btn:focus,
+  :root[data-tv-mode="true"] .continue-card:focus,
+  :root[data-tv-mode="true"] .tv-continue-card:focus,
+  :root[data-tv-mode="true"] .history-item:focus,
+  :root[data-tv-mode="true"] .tv-retry:focus {
+    transform: none;
+  }
+}

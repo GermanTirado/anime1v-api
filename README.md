@@ -208,6 +208,8 @@ Se comparten `api.js`, `providers.js`, `state.js`, `router.js`, `navigation.js`,
 - `public/tv/focus.js`: motor de navegación espacial.
 - `public/tv/remote.js`: mapeo de teclas Tizen / webOS / Android TV.
 - `public/tv/rows.js`: carruseles horizontales y memoria de foco.
+- `public/tv/home.js`: home TV con filas de continuar viendo, tendencias, catálogo y favoritos.
+- `public/tv/mode.js`: detección, persistencia y activación del modo.
 - `public/tv.js`: bootstrap del modo TV.
 
 ### Navegación espacial
@@ -269,7 +271,7 @@ Se comparten `api.js`, `providers.js`, `state.js`, `router.js`, `navigation.js`,
 4. Manifest + Service Worker + iconos.
 5. Empaquetado Tizen `.wgt`, webOS `.ipk` o wrapper Android TV.
 
-> Estado: **planificado**. El modo escritorio / móvil no se modifica.
+> Estado: **Fase 1 completada** (shell, navegación espacial y teclas). El modo escritorio / móvil no se modifica.
 
 ---
 
@@ -614,7 +616,7 @@ anime1v-api/
 
 > ⭐ = Archivo nuevo o modificado significativamente en la última actualización.
 
-> Los archivos del Modo TV (`public/tv/`, `public/manifest.webmanifest`, `public/sw.js`) se incorporarán en la Fase 5.
+> Los archivos del Modo TV (`public/tv/`, `public/tv.js`) ya forman parte de la Fase 5. El manifest PWA y el service worker (`public/manifest.webmanifest`, `public/sw.js`) se incorporarán en las siguientes fases.
 
 ---
 
@@ -694,14 +696,14 @@ Orden recomendado de implementación, de menor a mayor dependencia:
 - [ ] **SSE para descargas**: Sustituir el polling por eventos en tiempo real.
 - [ ] **Soporte Manga**: Extender la API base para raspar y leer capítulos de manga (ej. TMO).
 
-### Fase 5: Modo TV / Smart TV (10-foot UI) — Planificado
+### Fase 5: Modo TV / Smart TV (10-foot UI) - Fase 1 completada
 
 Extiende la SPA con un modo de navegación espacial para el navegador de Smart TV, sin cursor y con el control remoto. Reutiliza el BFF, el router, la biblioteca y el reproductor existentes (Opción A: modo dentro de la misma SPA).
 
-- [ ] **Detección y activación**: `?tv=1`, `/tv` y toggle persistido en `localStorage`.
-- [ ] **Motor de navegación espacial**: flechas, OK, memoria de foco y auto-scroll de filas.
-- [ ] **Teclas del remoto**: Tizen, webOS y Android TV, incluido el botón Atrás.
-- [ ] **Layout 10-foot**: barra superior, filas horizontales, safe area y foco visible.
+- [x] **Detección y activación**: `?tv=1`, `/tv` y toggle persistido en `localStorage`.
+- [x] **Motor de navegación espacial**: flechas, OK, memoria de foco y auto-scroll de filas.
+- [x] **Teclas del remoto**: Tizen, webOS y Android TV, incluido el botón Atrás.
+- [x] **Layout 10-foot**: barra superior, filas horizontales, safe area y foco visible.
 - [ ] **Reproductor TV**: controles overlay operables por remoto y HLS directo.
 - [ ] **PWA**: manifest, service worker e iconos.
 - [ ] **Empaquetado**: Tizen `.wgt`, webOS `.ipk` o wrapper Android TV.

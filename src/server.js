@@ -40,6 +40,19 @@ const staticDownloadOptions = {
 
 app.use("/downloads", express.static(downloadsDir, staticDownloadOptions));
 app.use("/api/downloads", express.static(downloadsDir, staticDownloadOptions));
+
+// Shell de la SPA en modo TV. Va antes del static para que /tv no colisione
+// con la carpeta public/tv/ (que contiene los assets del modo). Express no
+// distingue /tv de /tv/ por defecto, así que redirigimos la barra final para
+// que las rutas relativas del shell resuelvan contra la raíz del sitio.
+app.get("/tv", (req, res) => {
+  if (req.path !== "/tv") {
+    res.redirect(301, "/tv");
+    return;
+  }
+
+  res.sendFile(path.join(__dirname, "../public/index.html"));
+});
 app.use(express.static(path.join(__dirname, "../public")));
 
 app.get("/", (_req, res) => {
