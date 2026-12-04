@@ -131,7 +131,8 @@ function listProviders() {
       search: typeof provider.service.searchAnime === "function",
       info: typeof provider.service.getAnimeInfo === "function",
       episodes: typeof provider.service.getEpisodeLinks === "function",
-      catalog: typeof provider.service.getCatalog === "function"
+      catalog: typeof provider.service.getCatalog === "function",
+      trending: typeof provider.service.getTrending === "function"
     }
   }));
 }
@@ -254,10 +255,70 @@ async function getEpisodeLinks(urlCandidate, includeMega, excludeServers) {
   };
 }
 
+async function getTrending(providerSelector, page) {
+  const provider = resolveProvider(providerSelector) || getDefaultProvider();
+  if (!provider) {
+    throw new ApiError(400, "Proveedor no soportado");
+  }
+
+  let result = null;
+  let usedFallback = false;
+  let rankingSucceeded = false;
+
+  if (typeof provider.service.getTrending === "function") {
+    try {
+      result = await provider.service.getTrending(page);
+      rankingSucceeded = Boolean(result);
+    } catch (error) {
+      console.warn(
+        `[TRENDING] ${provider.id} no pudo obtener el ranking:`,
+        error.message
+      );
+      result = null;
+    }
+  }
+
+  // Un ranking válido puede devolver una página vacía (por ejemplo, al pedir
+  // una página posterior al total). Solo usamos el catálogo si el proveedor
+  // no soporta tendencias o si la consulta del ranking falló.
+  if (!rankingSucceeded) {
+    if (typeof provider.service.getCatalog !== "function") {
+      throw new ApiError(400, "El proveedor no soporta tendencias ni catálogo");
+    }
+
+    usedFallback = true;
+    result = await provider.service.getCatalog(page, "");
+
+    if (result && result.data && Array.isArray(result.data.results)) {
+      result.data.results = [...result.data.results].sort(
+        (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0)
+      );
+      result.data.count = result.data.results.length;
+    }
+  }
+
+  if (result && result.data && Array.isArray(result.data.results)) {
+    result.data.results.forEach((item) => {
+      if (item.url) item.slug = item.url;
+      item.provider = provider.label;
+      item.providerId = provider.id;
+    });
+  }
+
+  return {
+    ...result,
+    provider: provider.id,
+    providerLabel: provider.label,
+    trending: !usedFallback,
+    ...(usedFallback ? { fallback: true } : {})
+  };
+}
+
 module.exports = {
   searchAnime,
   getAnimeInfo,
   getEpisodeLinks,
+  getTrending,
   listProviders,
   resolveProvider,
   getDefaultProvider

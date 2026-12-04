@@ -8,6 +8,7 @@ import { navigate, normalizeVariant, replaceHash, routes } from '../navigation.j
 import { state } from '../state.js';
 import { dom } from '../ui/dom.js';
 import { hideVideoLoader, showVideoLoader } from '../ui/feedback.js';
+import { showApiError, showInfo } from '../ui/toast.js';
 import { showView } from '../ui/views.js';
 import { escapeHtml } from '../utils/html.js';
 import { loadIframePlayer, startVideoPlayer, stopVideoPlayer } from '../media/player.js';
@@ -415,6 +416,10 @@ export async function playEpisode(episodeUrl, episodeNumber, { variant = null } 
       showVideoLoader(
         '<i class="fa-solid fa-face-frown" style="font-size:36px; color:var(--accent-indigo);"></i> <p>No se encontraron servidores de streaming para este episodio.</p>'
       );
+      showInfo(
+        'Sin servidores disponibles',
+        'Este episodio no tiene enlaces de streaming para la variante seleccionada.'
+      );
     }
   } catch (err) {
     if (requestId !== episodeRequestId) return;
@@ -424,6 +429,9 @@ export async function playEpisode(episodeUrl, episodeNumber, { variant = null } 
     showVideoLoader(
       '<i class="fa-solid fa-triangle-exclamation" style="font-size:36px; color:#ff3838;"></i> <p>Falla al contactar con la API.</p>'
     );
+    showApiError(err, {
+      retry: () => playEpisode(episodeUrl, episodeNumber, { variant: preferredVariant })
+    });
   }
 }
 

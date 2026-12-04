@@ -8,7 +8,10 @@ import { state } from '../state.js';
 import { appendAnimeCards } from '../ui/cards.js';
 import { dom } from '../ui/dom.js';
 import { hideScrollSentinel, renderErrorView, renderNoResults, showGridSkeletons } from '../ui/feedback.js';
+import { showApiError } from '../ui/toast.js';
 import { setViewHeader, showView } from '../ui/views.js';
+
+let searchRequestId = 0;
 
 /**
  * Busca en todos los proveedores a través del backend.
@@ -17,6 +20,8 @@ import { setViewHeader, showView } from '../ui/views.js';
 export async function performSearch(query = '') {
   const q = query.trim();
   if (!q) return;
+
+  const requestId = ++searchRequestId;
 
   state.viewMode = 'search';
   showView('search');
@@ -34,6 +39,8 @@ export async function performSearch(query = '') {
   try {
     const responseData = await animeApi.search(q, providerId);
 
+    if (requestId !== searchRequestId) return;
+
     if (responseData.success && responseData.data?.results?.length > 0) {
       const providerLabel =
         responseData.providerLabel || (providerId ? getProviderLabel(providerId) : 'Multi');
@@ -47,7 +54,10 @@ export async function performSearch(query = '') {
       renderNoResults();
     }
   } catch (err) {
+    if (requestId !== searchRequestId) return;
+
     console.error('Error al realizar búsqueda:', err);
-    renderErrorView();
+    renderErrorView(() => performSearch(q));
+    showApiError(err, { retry: () => performSearch(q) });
   }
 }

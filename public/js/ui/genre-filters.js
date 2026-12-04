@@ -17,6 +17,8 @@ export function renderGenreFilters(onSelect) {
     filterBtn.className = 'genre-chip';
     filterBtn.textContent = label;
     filterBtn.dataset.genre = slug;
+    filterBtn.type = 'button';
+    filterBtn.setAttribute('aria-pressed', 'false');
 
     filterBtn.addEventListener('click', () => {
       onSelect(slug);

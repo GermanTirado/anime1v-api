@@ -11,9 +11,12 @@ import { appendAnimeCards } from '../ui/cards.js';
 import { dom } from '../ui/dom.js';
 import { appendGridSkeletons, hideScrollSentinel, removeGridSkeletons, renderErrorView, renderNoResults, showGridSkeletons, showScrollSentinel } from '../ui/feedback.js';
 import { renderGenreFilters } from '../ui/genre-filters.js';
+import { showApiError, showInfo } from '../ui/toast.js';
 import { setActiveGenre, setActiveNav, setViewHeader, showView } from '../ui/views.js';
 
 const catalogState = {
+  // 'catalog' usa /catalog; 'trending' usa el ranking real /trending.
+  mode: 'catalog',
   page: 1,
   genre: '',
   provider: '',
@@ -26,9 +29,10 @@ const catalogState = {
 
 let infiniteObserver = null;
 let catalogRequestId = 0;
+const trendingFallbackNotified = new Set();
 
 function updateCatalogHeader() {
-  if (catalogState.genre) {
+  if (catalogState.mode === 'catalog' && catalogState.genre) {
     setViewHeader(
       `Género: ${getGenreLabel(catalogState.genre)}`,
       'Explorando el catálogo filtrado por género'
@@ -45,6 +49,33 @@ function getCatalogRequestParams() {
     genre: catalogState.genre,
     provider: catalogState.provider,
   };
+}
+
+function requestCatalogPage() {
+  if (catalogState.mode === 'trending') {
+    return animeApi.getTrending({
+      page: catalogState.page,
+      provider: catalogState.provider,
+    });
+  }
+
+  return animeApi.getCatalog(getCatalogRequestParams());
+}
+
+function notifyTrendingFallback(responseData) {
+  if (
+    catalogState.mode !== 'trending' ||
+    responseData?.trending !== false ||
+    trendingFallbackNotified.has(catalogState.provider)
+  ) {
+    return;
+  }
+
+  trendingFallbackNotified.add(catalogState.provider);
+  showInfo(
+    'Ranking no disponible',
+    'Este proveedor no expone un ranking de popularidad. Mostramos su catálogo disponible.'
+  );
 }
 
 function renderCatalogResults(responseData) {
@@ -73,7 +104,7 @@ export async function loadCatalog({ reset = true } = {}) {
   }
 
   try {
-    const responseData = await animeApi.getCatalog(getCatalogRequestParams());
+    const responseData = await requestCatalogPage();
 
     // Ignora respuestas obsoletas si el usuario cambió de género o proveedor.
     if (requestId !== catalogRequestId) return;
@@ -83,6 +114,8 @@ export async function loadCatalog({ reset = true } = {}) {
       catalogState.provider = responseData.provider;
       dom.catalogProvider.value = responseData.provider;
     }
+
+    notifyTrendingFallback(responseData);
 
     if (reset) {
       dom.resultsGrid.innerHTML = '';
@@ -109,9 +142,10 @@ export async function loadCatalog({ reset = true } = {}) {
 
     console.error('Error al cargar catálogo:', err);
     if (reset) {
-      renderErrorView();
+      renderErrorView(() => loadCatalog({ reset: true }));
     }
     hideScrollSentinel();
+    showApiError(err, { retry: () => loadCatalog({ reset: true }) });
   } finally {
     if (requestId === catalogRequestId) {
       catalogState.isLoading = false;
@@ -130,11 +164,12 @@ async function loadMoreCatalog() {
   appendGridSkeletons(4);
 
   try {
-    const responseData = await animeApi.getCatalog(getCatalogRequestParams());
+    const responseData = await requestCatalogPage();
 
     if (requestId !== catalogRequestId) return;
 
     removeGridSkeletons();
+    notifyTrendingFallback(responseData);
 
     if (responseData.success && responseData.data?.results?.length > 0) {
       renderCatalogResults(responseData);
@@ -151,8 +186,15 @@ async function loadMoreCatalog() {
 
     console.error('Error al cargar más catálogo:', err);
     removeGridSkeletons();
+    catalogState.page = Math.max(1, catalogState.page - 1);
     catalogState.hasMorePages = false;
     hideScrollSentinel();
+    showApiError(err, {
+      retry: () => {
+        catalogState.hasMorePages = true;
+        loadMoreCatalog();
+      },
+    });
   } finally {
     catalogState.isLoadingMore = false;
   }
@@ -184,6 +226,9 @@ function setupInfiniteScroll() {
 }
 
 function handleGenreSelect(genreSlug) {
+  catalogState.mode = 'catalog';
+  catalogState.title = 'Catálogo';
+  catalogState.subtitle = 'Explora el catálogo completo de anime';
   catalogState.genre = genreSlug;
   setActiveGenre(genreSlug);
   setActiveNav('home');
@@ -198,6 +243,11 @@ function handleGenreSelect(genreSlug) {
 
 function handleCatalogProviderChange() {
   catalogState.provider = dom.catalogProvider.value;
+  if (catalogState.mode === 'trending') {
+    loadCatalog({ reset: true });
+    return;
+  }
+
   replaceHash(
     routes.home({
       genre: catalogState.genre,
@@ -207,7 +257,8 @@ function handleCatalogProviderChange() {
   loadCatalog({ reset: true });
 }
 
-function applyCatalogPreset({ title, subtitle, navId, genre = '' }) {
+function applyCatalogPreset({ title, subtitle, navId, genre = '', mode = 'catalog' }) {
+  catalogState.mode = mode;
   catalogState.genre = genre;
   catalogState.title = title;
   catalogState.subtitle = subtitle;
@@ -227,14 +278,19 @@ export function showCatalogHome({ genre = '', provider = '' } = {}) {
     subtitle: 'Explora el catálogo completo de anime',
     navId: 'home',
     genre,
+    mode: 'catalog',
   });
 }
 
 export function showCatalogTrending() {
+  catalogState.genre = '';
+  catalogState.title = 'Tendencias';
+  catalogState.subtitle = 'Los animes más populares según el ranking del proveedor';
   applyCatalogPreset({
     title: 'Tendencias',
-    subtitle: 'Los animes más populares y recomendados del catálogo',
+    subtitle: 'Los animes más populares según el ranking del proveedor',
     navId: 'popular',
+    mode: 'trending',
   });
 }
 

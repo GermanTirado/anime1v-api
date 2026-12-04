@@ -34,6 +34,8 @@ export const dom = {
     library: document.getElementById('nav-library'),
     downloads: document.getElementById('nav-downloads'),
   },
+  skipLink: document.querySelector('.skip-link'),
+  mainContent: document.getElementById('main-content'),
   btnBackToSearch: document.getElementById('btn-back-to-search'),
   btnBackToDetail: document.getElementById('btn-back-to-detail'),
 
@@ -80,4 +82,7 @@ export const dom = {
   autonextCountdown: document.getElementById('autonext-countdown'),
   autonextNow: document.getElementById('autonext-now'),
   autonextCancel: document.getElementById('autonext-cancel'),
+
+  // Notificaciones
+  toastContainer: document.getElementById('toast-container'),
 };

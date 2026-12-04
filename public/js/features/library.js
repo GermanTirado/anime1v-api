@@ -9,6 +9,7 @@ import { state } from '../state.js';
 import { appendAnimeCards } from '../ui/cards.js';
 import { dom } from '../ui/dom.js';
 import { hideScrollSentinel } from '../ui/feedback.js';
+import { showInfo, showSuccess } from '../ui/toast.js';
 import { setActiveNav, setGenreFiltersVisible, showView } from '../ui/views.js';
 import { escapeHtml } from '../utils/html.js';
 
@@ -190,6 +191,7 @@ function removeProgress(key) {
   delete library.progress[key];
   writeLibrary(library);
   renderLibrary();
+  showInfo('Eliminado de Continuar viendo', 'Ya no aparecerá en la fila de progreso.');
 }
 
 function removeFavorite(animeUrl) {
@@ -199,6 +201,7 @@ function removeFavorite(animeUrl) {
   delete library.favorites[animeUrl];
   writeLibrary(library);
   renderLibrary();
+  showInfo('Quitado de Mi lista', 'Puedes volver a guardarlo desde su ficha.');
 }
 
 function renderContinue(library) {
@@ -589,8 +592,12 @@ export function initLibraryControls() {
         url: state.currentAnimeUrl
       };
 
-      toggleFavorite(anime);
+      const added = toggleFavorite(anime);
       updateFavoriteButton(anime);
+      showSuccess(
+        added ? 'Añadido a Mi lista' : 'Quitado de Mi lista',
+        anime.title || 'El anime se actualizó en tu biblioteca.'
+      );
     });
   }
 
@@ -602,6 +609,7 @@ export function initLibraryControls() {
       library.history = [];
       writeLibrary(library);
       renderLibrary();
+      showSuccess('Historial limpiado', 'Se eliminaron todos los episodios recientes.');
     });
   }
 

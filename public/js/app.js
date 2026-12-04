@@ -32,6 +32,12 @@ function submitSearch() {
 }
 
 function bindNavigation() {
+  dom.skipLink?.addEventListener('click', (event) => {
+    event.preventDefault();
+    dom.mainContent?.focus();
+    dom.mainContent?.scrollIntoView({ block: 'start' });
+  });
+
   dom.nav.home.addEventListener('click', (event) => {
     event.preventDefault();
     dom.searchInput.value = '';

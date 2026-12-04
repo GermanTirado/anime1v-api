@@ -92,6 +92,18 @@ router.get(
 );
 
 router.get(
+  "/trending",
+  asyncHandler(async (req, res) => {
+    const requestedProvider = req.query.provider || req.query.domain;
+    const response = await animeService.getTrending(
+      requestedProvider,
+      req.query.page
+    );
+    res.status(200).json(response);
+  })
+);
+
+router.get(
   "/catalog",
   asyncHandler(async (req, res) => {
     const requestedProvider = req.query.provider || req.query.domain;

@@ -36,7 +36,13 @@ export function setViewHeader(title, subtitle) {
  */
 export function setActiveNav(navId) {
   Object.entries(dom.nav).forEach(([id, element]) => {
-    element.classList.toggle('active', id === navId);
+    const active = id === navId;
+    element.classList.toggle('active', active);
+    if (active) {
+      element.setAttribute('aria-current', 'page');
+    } else {
+      element.removeAttribute('aria-current');
+    }
   });
 }
 
@@ -47,7 +53,9 @@ export function setActiveNav(navId) {
  */
 export function setActiveGenre(genre) {
   dom.genreFilters.querySelectorAll('.genre-chip').forEach((chip) => {
-    chip.classList.toggle('active', chip.dataset.genre === genre);
+    const active = chip.dataset.genre === genre;
+    chip.classList.toggle('active', active);
+    chip.setAttribute('aria-pressed', String(active));
   });
 }
 

@@ -376,6 +376,70 @@ function parseCatalogFromHtml(html, domain) {
   };
 }
 
+function parseTrendingFromHtml(html, domain) {
+  const $ = cheerio.load(html);
+  const results = [];
+
+  $(".toplist").each((_, element) => {
+    const card = $(element);
+    const link = card.find("a[href]").first().attr("href");
+    const title = card.find(".card-title").first().text().trim();
+
+    if (!title || !link) {
+      return;
+    }
+
+    const url = resolveAbsoluteUrl(link, domain);
+    if (!url) {
+      return;
+    }
+
+    const image =
+      card.find(".card-img img").attr("src") ||
+      card.find("img").first().attr("src") ||
+      null;
+    const rankText = card.find(".ranking").first().attr("data-rank") ||
+      card.find(".ranking").first().text();
+    const popularityText = card.find(".card-badge").first().text();
+    const synopsis = card.find(".card-synopsis").first().text().trim() || null;
+
+    let slug = null;
+    try {
+      slug = new URL(url).pathname.split("/").filter(Boolean)[0] || null;
+    } catch (_error) {
+      slug = null;
+    }
+
+    results.push({
+      id: null,
+      title,
+      slug,
+      url,
+      image: resolveAbsoluteUrl(image, domain),
+      backdrop: null,
+      type: null,
+      score: null,
+      status: null,
+      year: null,
+      rank: parseNumber(String(rankText || "").replace(/[^\d]/g, "")) || null,
+      popularity:
+        parseNumber(String(popularityText || "").replace(/[^\d]/g, "")) || null,
+      synopsis,
+    });
+  });
+
+  const seen = new Set();
+  return results
+    .filter((item) => {
+      if (seen.has(item.url)) {
+        return false;
+      }
+      seen.add(item.url);
+      return true;
+    })
+    .sort((a, b) => (a.rank || Number.MAX_SAFE_INTEGER) - (b.rank || Number.MAX_SAFE_INTEGER));
+}
+
 function parseSearchResultsFromHtml(html, domain) {
   const $ = cheerio.load(html);
   const results = [];
@@ -858,6 +922,49 @@ async function getEpisodeLinks(urlCandidate, includeMegaRaw, excludeServersRaw) 
   };
 }
 
+const TRENDING_PAGE_SIZE = 20;
+const TRENDING_CACHE_TTL_MS = 5 * 60 * 1000;
+let trendingCache = { fetchedAt: 0, results: [] };
+
+async function getTrending(page) {
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const now = Date.now();
+
+  if (
+    now - trendingCache.fetchedAt > TRENDING_CACHE_TTL_MS ||
+    trendingCache.results.length === 0
+  ) {
+    const html = await fetchHtml(`https://${DEFAULT_DOMAIN}/top`);
+    trendingCache = {
+      fetchedAt: now,
+      results: parseTrendingFromHtml(html, DEFAULT_DOMAIN),
+    };
+  }
+
+  const all = trendingCache.results;
+
+  // Si el ranking no devolvió ninguna entrada, deja que el servicio decida
+  // usar el catálogo como respaldo en lugar de mostrar una vista vacía.
+  if (pageNum === 1 && all.length === 0) {
+    return null;
+  }
+
+  const start = (pageNum - 1) * TRENDING_PAGE_SIZE;
+  const results = all.slice(start, start + TRENDING_PAGE_SIZE);
+
+  return {
+    success: true,
+    data: {
+      page: pageNum,
+      results,
+      count: results.length,
+      total: all.length,
+      hasMore: start + TRENDING_PAGE_SIZE < all.length,
+    },
+    source: "top",
+  };
+}
+
 async function getCatalog(page, genre) {
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const domain = DEFAULT_DOMAIN;
@@ -909,4 +1016,5 @@ module.exports = {
   getAnimeInfo,
   getEpisodeLinks,
   getCatalog,
+  getTrending,
 };

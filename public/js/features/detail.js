@@ -6,9 +6,12 @@ import { animeApi } from '../api.js';
 import { navigate, routes } from '../navigation.js';
 import { state } from '../state.js';
 import { dom } from '../ui/dom.js';
+import { showApiError } from '../ui/toast.js';
 import { showView } from '../ui/views.js';
 import { escapeHtml } from '../utils/html.js';
 import { updateFavoriteButton } from './library.js';
+
+let detailRequestId = 0;
 
 const ANIME_STATUS_DEFINITIONS = [
   {
@@ -111,6 +114,8 @@ function normalizeAnimeStatus(status) {
  * @param {{ show?: boolean }} options
  */
 export async function loadAnimeDetail(animeUrl, { show = true } = {}) {
+  const requestId = ++detailRequestId;
+
   if (show) {
     showView('detail');
   }
@@ -133,6 +138,8 @@ export async function loadAnimeDetail(animeUrl, { show = true } = {}) {
   try {
     const responseData = await animeApi.getInfo(animeUrl);
 
+    if (requestId !== detailRequestId) return;
+
     if (responseData.success && responseData.data) {
       state.currentAnimeData = responseData.data;
       renderAnimeDetail(state.currentAnimeData);
@@ -142,14 +149,24 @@ export async function loadAnimeDetail(animeUrl, { show = true } = {}) {
         'No se pudo recuperar la información del anime.';
       dom.animeStatus.textContent = 'Desconocido';
       dom.animeStatus.className = 'anime-status anime-status-unknown';
+      dom.episodesGrid.innerHTML =
+        '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);">No se pudieron cargar los episodios.</div>';
+      showApiError(new Error('El proveedor no devolvió información del anime.'), {
+        retry: () => loadAnimeDetail(animeUrl, { show }),
+      });
     }
   } catch (err) {
+    if (requestId !== detailRequestId) return;
+
     console.error('Error al cargar detalle:', err);
     dom.animeTitle.textContent = 'Error';
     dom.animeDescription.textContent =
       'Ocurrió una falla de red al contactar con el backend.';
     dom.animeStatus.textContent = 'Desconocido';
     dom.animeStatus.className = 'anime-status anime-status-unknown';
+    dom.episodesGrid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);">No se pudieron cargar los episodios.</div>';
+    showApiError(err, { retry: () => loadAnimeDetail(animeUrl, { show }) });
   }
 }
 

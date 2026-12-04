@@ -31,7 +31,9 @@
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.4.12/dist/hls.min.js"></script>
 </head>
 <body>
-  
+
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
   <!-- Estructura del Portal -->
   <div class="app-container">
     
@@ -41,7 +43,7 @@
         <i class="fa-solid fa-terminal logo-icon"></i>
         <h1>Cypher<span>Anime</span></h1>
       </div>
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Navegación principal">
         <a href="#" class="nav-item active" id="nav-home"><i class="fa-solid fa-house"></i> Inicio</a>
         <a href="#" class="nav-item" id="nav-popular"><i class="fa-solid fa-fire"></i> Tendencias</a>
         <a href="#/biblioteca" class="nav-item" id="nav-library"><i class="fa-solid fa-bookmark"></i> Mi lista</a>
@@ -57,14 +59,14 @@
     </header>
 
     <!-- Área de Contenido Principal -->
-    <main class="main-content">
+    <main class="main-content" id="main-content" tabindex="-1">
       
       <!-- Barra Superior de Búsqueda -->
       <section class="top-bar">
         <div class="search-box">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input type="text" id="search-input" placeholder="Buscar anime en todos los proveedores..." autocomplete="off">
-          <button id="search-btn"><i class="fa-solid fa-arrow-right"></i></button>
+          <input type="text" id="search-input" placeholder="Buscar anime en todos los proveedores..." autocomplete="off" aria-label="Buscar anime">
+          <button id="search-btn" aria-label="Buscar"><i class="fa-solid fa-arrow-right"></i></button>
         </div>
         <label class="provider-picker">
           <i class="fa-solid fa-server"></i>
@@ -252,6 +254,8 @@
       </div>
     </main>
   </div>
+
+  <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

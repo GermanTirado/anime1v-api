@@ -10,7 +10,7 @@ const FALLBACK_PROVIDERS = [
   {
     id: 'jkanime',
     label: 'JKAnime',
-    capabilities: { search: true, info: true, episodes: true, catalog: true }
+    capabilities: { search: true, info: true, episodes: true, catalog: true, trending: true }
   },
   {
     id: 'animeav1',

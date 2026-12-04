@@ -17,10 +17,15 @@ export function appendAnimeCards(results, providerLabel = '', options = {}) {
   const container = options.container || dom.resultsGrid;
   const onRemove = options.onRemove || null;
 
+  container.setAttribute('aria-busy', 'false');
+
   results.forEach((anime) => {
     const card = document.createElement('div');
     card.className = 'anime-card';
     card.setAttribute('data-url', anime.url);
+    card.setAttribute('role', 'link');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', `Ver ficha de ${anime.title || 'anime'}`);
 
     const imageUrl = animeApi.imageUrl(anime.image);
     const title = escapeHtml(anime.title);
@@ -33,6 +38,7 @@ export function appendAnimeCards(results, providerLabel = '', options = {}) {
       <div class="card-image-wrapper">
         ${imgTag}
         <span class="card-badge">${escapeHtml(anime.provider || providerLabel)}</span>
+        ${anime.rank ? `<span class="card-rank">#${escapeHtml(anime.rank)}</span>` : ''}
       </div>
       <div class="card-content">
         <h4 class="card-title">${title}</h4>
@@ -59,6 +65,13 @@ export function appendAnimeCards(results, providerLabel = '', options = {}) {
     }
 
     card.addEventListener('click', () => {
+      navigate(routes.anime(anime.url));
+    });
+
+    card.addEventListener('keydown', (event) => {
+      if (event.target !== card) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
       navigate(routes.anime(anime.url));
     });
 

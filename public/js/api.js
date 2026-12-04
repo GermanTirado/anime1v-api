@@ -4,14 +4,83 @@
 
 import { API_BASE, API_KEY } from './config.js';
 
+const REQUEST_TIMEOUT_MS = 20000;
+
 const defaultHeaders = {
   'Content-Type': 'application/json',
   'x-api-key': API_KEY
 };
 
-async function request(path) {
-  const response = await fetch(path, { headers: defaultHeaders });
-  return response.json();
+/**
+ * Error tipado que permite a la UI distinguir rate limit, timeouts,
+ * errores del proveedor y fallos de red.
+ */
+export class ApiRequestError extends Error {
+  constructor(message, { status = 0, code = '', path = '' } = {}) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    this.code = code;
+    this.path = path;
+  }
+}
+
+async function parseBody(response) {
+  const text = await response.text();
+  if (!text) return null;
+
+  try {
+    return JSON.parse(text);
+  } catch (_error) {
+    return { message: text.slice(0, 200) };
+  }
+}
+
+async function request(path, { timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+
+  try {
+    response = await fetch(path, {
+      headers: defaultHeaders,
+      signal: controller.signal
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new ApiRequestError(
+        'La petición tardó demasiado. El proveedor no respondió a tiempo.',
+        { code: 'timeout', path }
+      );
+    }
+
+    throw new ApiRequestError(
+      'No se pudo conectar con el backend. Revisa tu conexión o inténtalo de nuevo.',
+      { code: 'network', path }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const payload = await parseBody(response);
+
+  if (!response.ok || payload?.success === false) {
+    const status = response.status;
+    const normalizedMessage = String(payload?.message || '').toLowerCase();
+    const code =
+      payload?.code ||
+      (status === 429 || normalizedMessage.includes('limite de requests')
+        ? 'rate-limit'
+        : '');
+
+    throw new ApiRequestError(
+      payload?.message || `La API respondió con el estado ${status}.`,
+      { status, code, path }
+    );
+  }
+
+  return payload;
 }
 
 function buildCatalogUrl({ page = 1, genre = '', provider = '' } = {}) {
@@ -25,13 +94,25 @@ function buildCatalogUrl({ page = 1, genre = '', provider = '' } = {}) {
   return url;
 }
 
+function buildTrendingUrl({ page = 1, provider = '' } = {}) {
+  let url = `${API_BASE}/trending?page=${encodeURIComponent(page)}`;
+  if (provider) {
+    url += `&provider=${encodeURIComponent(provider)}`;
+  }
+  return url;
+}
+
 export const animeApi = {
   getProviders() {
-    return request(`${API_BASE}/providers`);
+    return request(`${API_BASE}/providers`, { timeoutMs: 8000 });
   },
 
   getCatalog(options) {
     return request(buildCatalogUrl(options));
+  },
+
+  getTrending(options) {
+    return request(buildTrendingUrl(options));
   },
 
   search(query, provider = '') {

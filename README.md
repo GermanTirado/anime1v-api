@@ -66,7 +66,7 @@ Si utilizas este código en proyectos, sitios web o aplicaciones, el **Core Engi
 
 - **Multi-Proveedor**: AnimeAV1, AnimeFLV, TioAnime, HentaiLA, JKAnime, MonosChinos — búsqueda unificada en paralelo.
 - **Búsqueda Concurrente**: Motor con `Promise.all` para consultar todos los proveedores al mismo tiempo.
-- **Catálogo Multi-Proveedor**: El endpoint `/catalog` soporta `provider` para AnimeAV1 y AnimeFLV; si el proveedor no soporta catálogo, hace fallback a AnimeAV1 y lo indica en la respuesta.
+- **Catálogo Multi-Proveedor**: El endpoint `/catalog` soporta `provider` (JKAnime por defecto, AnimeAV1 y AnimeFLV); si el proveedor no soporta catálogo, hace fallback al proveedor por defecto y lo indica en la respuesta. `/trending` expone el ranking real de popularidad cuando el proveedor lo ofrece.
 - **UI Multi-Proveedor y Tema**: Selectores de proveedor en búsqueda y catálogo, filtros por slug real y tema claro / oscuro / sistema con persistencia.
 - **Poster Autogenerado (AnimeAV1)**: Si el scraper no detecta un campo de imagen en la respuesta, se construye automáticamente la URL desde el CDN de AnimeAV1 (`https://cdn.animeav1.com/covers/{id}.jpg`).
 - **Resolución de Streams en Paralelo**: El endpoint `/resolve` ejecuta todos los servidores de video al mismo tiempo con `Promise.any`, entregando el primero que resuelva sin esperar a los demás.
@@ -124,6 +124,14 @@ npm run dev
 ```
 
 Servidor en `http://localhost:3001`.
+
+### 3.1 Pruebas E2E del frontend
+
+```bash
+npm run test:e2e
+```
+
+La prueba levanta el servidor en el puerto `3110`, intercepta la API con datos mockeados y valida catálogo, tendencias reales, ficha, favoritos, búsqueda, toasts de rate limit con reintento y accesibilidad básica. También se ejecuta en GitHub Actions mediante `.github/workflows/e2e.yml`.
 
 ---
 
@@ -198,16 +206,28 @@ Respuesta incluye `image` con poster (autogenerado para AnimeAV1 si no hay datos
 
 ---
 
-### 3. Catálogo / Tendencias
+### 3. Catálogo
 ```http
 GET /api/v1/anime/catalog?page=1&provider=animeflv&genre=accion
 ```
 Parámetros:
 - `page` — Número de página (default: `1`)
-- `provider` — Proveedor: `animeav1` (default), `animeflv`. Los proveedores sin soporte de catálogo hacen fallback a AnimeAV1 y la respuesta lo indica con `fallback: true` y `requestedProvider`.
+- `provider` — Proveedor del catálogo. `jkanime` (default), `animeav1` y `animeflv` soportan catálogo. Los proveedores sin soporte hacen fallback al proveedor por defecto y la respuesta lo indica con `fallback: true` y `requestedProvider`.
 - `genre` — Filtro de género (opcional, soporte según proveedor). Usa slugs reales, no etiquetas: `accion`, `aventura`, `comedia`, `drama`, `fantasia`, `romance`, `ciencia-ficcion`, `sobrenatural`, `shounen`, `seinen`, `mecha`, `terror`, `misterio`, `recuentos-de-la-vida`, `ecchi`.
 
 Respuesta incluye `slug`, `url`, `image`, `provider`, `providerId` y `hasMore` por resultado. La respuesta raíz incluye `provider`, `providerLabel` y, si aplicó, `fallback`.
+
+---
+
+### 3.1 Tendencias reales
+```http
+GET /api/v1/anime/trending?page=1&provider=jkanime
+```
+Parámetros:
+- `page` — Página del ranking (20 resultados por página)
+- `provider` — Proveedor. JKAnime usa su ranking real de `/top`. Si el proveedor no expone ranking, el backend devuelve su catálogo con `trending: false` y `fallback: true`.
+
+La respuesta incluye `rank`, `popularity` y `synopsis` cuando el proveedor los ofrece, además de `slug`, `url`, `image`, `provider` y `providerId` por resultado.
 
 ---
 
@@ -266,7 +286,7 @@ Devuelve la lista de proveedores con sus dominios y capacidades:
         "id": "animeav1",
         "label": "AnimeAV1",
         "domains": ["animeav1.com"],
-        "capabilities": { "search": true, "info": true, "episodes": true, "catalog": true }
+        "capabilities": { "search": true, "info": true, "episodes": true, "catalog": true, "trending": true }
       }
     ]
   }
@@ -397,17 +417,21 @@ anime1v-api/
 │       │   ├── genre-filters.js  # ⭐ Generación de chips de género
 │       │   ├── provider-select.js # ⭐ Selectores de proveedor (búsqueda y catálogo)
 │       │   ├── theme.js     # ⭐ Tema claro / oscuro / sistema con persistencia
+│       │   ├── toast.js     # ⭐ Notificaciones y errores con reintento
 │       │   ├── feedback.js  # ⭐ Skeletons, errores, loader y sentinel
 │       │   └── cards.js     # ⭐ Tarjetas de anime
 │       ├── features/
 │       │   ├── catalog.js   # ⭐ Catálogo, filtros y scroll infinito
 │       │   ├── search.js    # ⭐ Búsqueda unificada
 │       │   ├── detail.js    # ⭐ Detalle del anime y episodios
+│       │   ├── library.js   # ⭐ Biblioteca personal (favoritos, progreso e historial)
 │       │   └── episode.js   # ⭐ Servidores y resolución en cascada
 │       ├── media/
 │       │   └── player.js    # ⭐ HLS, video nativo, iframe y fallback
 │       └── utils/
 │           └── html.js      # ⭐ Escape de HTML para render seguro
+├── tests/
+│   └── e2e/run.js           # ⭐ Pruebas E2E con API mockeada
 ├── Apis/anime1v/            # Documentación de API pública
 └── .env.example
 ```
@@ -460,17 +484,17 @@ Mejoras para la aplicación web orientadas a la retención de usuarios.
 - [x] **Favoritos / Mi lista**: Colección personal visible desde la navegación.
 - [x] **Historial de episodios**: Últimos reproducidos con acceso rápido.
 
-#### 3.4 Descargas
+#### 3.5 Calidad, accesibilidad y pruebas ✅
+- [x] **Tendencias reales**: Ordenar por popularidad en lugar de usar la página 1 del catálogo.
+- [x] **Toasts y errores con reintento**: Mensajes claros para rate limit, timeouts y fallos de proveedor.
+- [x] **Accesibilidad**: Foco visible, ARIA, contraste AA y navegación por teclado.
+- [x] **Tests E2E**: Flujos principales con API mockeada en CI.
+
+#### 3.4 Descargas (pospuesto al final de la fase 3)
 - [ ] **Descarga individual**: Modal con variante, servidor preferido y calidad.
 - [ ] **Panel de descargas**: Progreso, servidor actual, tamaño, errores y enlace final.
 - [ ] **Descarga por lote**: Selección de episodios y seguimiento agregado.
 - [ ] **Seguimiento eficiente**: SSE o polling con backoff para no agotar el límite diario.
-
-#### 3.5 Calidad, accesibilidad y pruebas
-- [ ] **Tendencias reales**: Ordenar por popularidad en lugar de usar la página 1 del catálogo.
-- [ ] **Toasts y errores con reintento**: Mensajes claros para rate limit, timeouts y fallos de proveedor.
-- [ ] **Accesibilidad**: Foco visible, ARIA, contraste AA y navegación por teclado.
-- [ ] **Tests E2E**: Flujos principales con API mockeada en CI.
 
 ### Fase 4: Nuevas Fronteras (Largo Plazo)
 - [ ] **Proxy BFF**: Ocultar la API Key del navegador y centralizar las llamadas al backend.
