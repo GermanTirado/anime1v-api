@@ -593,7 +593,7 @@ Orden recomendado de implementación, de menor a mayor dependencia:
 7. **Soporte Manga** — mayor alcance funcional; conviene dejarlo al final.
 
 - [x] **Proxy BFF**: La SPA consume `/api/bff/*`; la API Key permanece en el servidor. Incluye sesión anónima `HttpOnly`, CSRF double-submit, rate limit por sesión/IP y proxy de imágenes con protección SSRF.
-- [ ] **Caché de catálogo y búsqueda**: TTL configurable para reducir scraping repetido.
+- [x] **Caché de catálogo y búsqueda**: TTL configurable, deduplicación y cabecera `X-Cache` para reducir scraping repetido.
 - [ ] **Aplicación PWA**: Configurar Service Workers y un manifest para que la UI funcione como aplicación nativa en dispositivos móviles.
 - [ ] **Sincronización de biblioteca personal**: Favoritos, progreso e historial opcionales entre dispositivos mediante un código de vinculación ([plan detallado](docs/PLAN-SINCRONIZACION-FASE-4.md)).
 - [ ] **Dockerización Avanzada**: Despliegue en 1-click mediante docker-compose con clúster Redis integrado y balanceador NGINX.
