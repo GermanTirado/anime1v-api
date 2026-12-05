@@ -253,6 +253,14 @@ Se comparten `api.js`, `providers.js`, `state.js`, `router.js`, `navigation.js`,
 - Si el autoplay se bloquea (deep link sin gesto), el overlay queda visible con el botón de reproducir.
 - Si el CDN bloquea por CORS/Referer, se evaluará un proxy de stream en el BFF.
 
+### Navegadores con puntero virtual (VIDAA)
+
+El navegador integrado de VIDAA/Hisense trabaja por defecto en **modo puntero virtual**: el D-pad mueve un cursor dibujado por el navegador y no envía `keydown`, así que la navegación espacial no se puede activar desde la página y el cursor no se puede ocultar con CSS. En ese caso:
+
+- `public/tv/pointer.js` hace que el foco siga al puntero: al pasar el cursor por una tarjeta o botón, queda enfocado y OK actúa como clic nativo.
+- Para la navegación real con D-pad hay que abrir la app en el WebView nativo de la TV (app instalada) o en un navegador que exponga las flechas (Tizen, webOS, Android TV).
+- `?tvdiag=1` muestra un panel con la UA, la vista activa, el foco y las últimas teclas recibidas para diagnosticar el mando de cada modelo.
+
 ### PWA
 
 - `public/manifest.webmanifest` con `display: fullscreen`, `orientation: landscape`, iconos 192/512/maskable y `start_url: "/?tv=1"`.
@@ -280,7 +288,7 @@ Se comparten `api.js`, `providers.js`, `state.js`, `router.js`, `navigation.js`,
 5. ⏳ Empaquetado Tizen `.wgt`, webOS `.ipk` o wrapper Android TV.
 6. ⏳ Pruebas en emuladores Tizen/webOS y TV real.
 
-> Estado: **shell, navegación espacial, reproductor TV y PWA completados**. El empaquetado y las pruebas en dispositivos quedan pendientes. El modo escritorio / móvil no se modifica.
+> Estado: **shell, navegación espacial, reproductor TV y PWA completados**. El empaquetado y las pruebas en dispositivos quedan pendientes. En el navegador integrado de VIDAA/Hisense el D-pad sigue moviendo un puntero virtual del navegador; ahí se usa el respaldo hover = foco, y la navegación real requiere el WebView nativo de la TV u otro dispositivo. El modo escritorio / móvil no se modifica.
 
 ---
 
@@ -595,12 +603,14 @@ anime1v-api/
 │   ├── tv.js                      # Bootstrap del modo TV
 │   ├── tv/
 │   │   ├── tv.css                 # Layout 10-foot, foco y overlay del reproductor
+│   │   ├── diagnostics.js         # Panel ?tvdiag=1 para depurar mandos de TV
 │   │   ├── focus.js               # Navegación espacial (D-pad)
-│   │   ├── remote.js              # Teclas Tizen / webOS / Android TV
-│   │   ├── rows.js                # Carruseles horizontales
 │   │   ├── home.js                # Home TV por filas
+│   │   ├── mode.js                # Detección y persistencia del modo
 │   │   ├── player.js              # Controles overlay del reproductor TV
-│   │   └── mode.js                # Detección y persistencia del modo
+│   │   ├── pointer.js             # Respaldo hover = foco (VIDAA y similares)
+│   │   ├── remote.js              # Teclas Tizen / webOS / Android TV
+│   │   └── rows.js                # Carruseles horizontales
 │   └── js/
 │       ├── app.js                 # Bootstrap de la SPA
 │       ├── api.js                 # Cliente del BFF con CSRF y timeouts

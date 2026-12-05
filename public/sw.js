@@ -6,7 +6,7 @@
    - BFF: solo red, nunca caché (sesión, CSRF y respuestas no-store).
    ========================================================================== */
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `cypher-shell-${VERSION}`;
 const ASSET_CACHE = `cypher-assets-${VERSION}`;
 const IMAGE_CACHE = `cypher-images-${VERSION}`;
@@ -48,10 +48,12 @@ const SHELL_ASSETS = [
   '/js/ui/views.js',
   '/js/utils/html.js',
   '/tv.js',
+  '/tv/diagnostics.js',
   '/tv/focus.js',
   '/tv/home.js',
   '/tv/mode.js',
   '/tv/player.js',
+  '/tv/pointer.js',
   '/tv/remote.js',
   '/tv/rows.js'
 ];

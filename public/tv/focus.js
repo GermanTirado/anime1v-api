@@ -4,7 +4,7 @@
 
 import { isTvMode } from './mode.js';
 
-const FOCUSABLE_SELECTOR = [
+export const FOCUSABLE_SELECTOR = [
   '[data-tv-focusable]',
   'a[href]',
   'button:not([disabled])',
@@ -47,7 +47,7 @@ function isSelect(target) {
   return Boolean(target && target.tagName === 'SELECT');
 }
 
-function isVisible(element) {
+export function isVisible(element) {
   if (!element || !element.isConnected) return false;
   if (element.getAttribute('aria-hidden') === 'true') return false;
   if (element.closest('[hidden], [aria-hidden="true"], [inert]')) return false;
@@ -75,7 +75,7 @@ function getFocusable(root = document) {
   });
 }
 
-function focusElement(element) {
+export function focusElement(element) {
   if (!element) return false;
 
   try {

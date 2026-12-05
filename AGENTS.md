@@ -34,6 +34,7 @@ Guía operativa para agentes. Mantenerla corta: si un dato no cambia cómo traba
 - El service worker se registra solo en HTTPS/localhost, se salta `navigator.webdriver` (E2E) y se desactiva con `?sw=0`. No lo fuerces en tests.
 - `/tv` es una ruta especial de Express (`src/server.js`) que sirve `public/index.html`; **no** crees `public/tv/index.html` o el alias dejará de funcionar.
 - Modo TV: se activa con `?tv=1`, `/tv` o `localStorage`; el CSS está bajo `[data-tv-mode="true"]`. No detectes TV por User-Agent. El foco por defecto usa `data-tv-default`; en el reproductor el escenario es el foco y los botones del overlay llevan `tabindex="-1"` a propósito.
+- Navegadores TV con puntero virtual (VIDAA/Hisense): no envían flechas, el D-pad mueve un cursor del navegador. `public/tv/pointer.js` aplica hover = foco como respaldo; no intentes forzar el D-pad ni ocultar el cursor desde CSS. `?tvdiag=1` activa `public/tv/diagnostics.js` para ver qué eventos llegan.
 - No elimines ni alteres los créditos de autoría (headers, consola, README, scripts de autoría). Es una restricción del repo.
 - No commitees `.env` (está en `.gitignore`).
 
