@@ -21,6 +21,12 @@ export function showView(viewName) {
     dom.views[name].classList.toggle('active', name === viewName);
   });
 
+  // El home TV y la cuadrícula normal comparten #search-view. Cualquier
+  // cambio de vista desactiva el home; showTvHome lo vuelve a activar si toca.
+  if (dom.views.search) {
+    dom.views.search.classList.remove('tv-home-active');
+  }
+
   // Los filtros de género solo aplican al catálogo, no a los resultados de búsqueda.
   setGenreFiltersVisible(viewName === 'search' && state.viewMode === 'catalog');
 }

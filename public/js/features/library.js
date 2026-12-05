@@ -204,13 +204,33 @@ function removeFavorite(animeUrl) {
   showInfo('Quitado de Mi lista', 'Puedes volver a guardarlo desde su ficha.');
 }
 
+/**
+ * Devuelve las entradas de "Continuar viendo" ordenadas por actividad.
+ * Se usa en la vista de biblioteca y en las filas del modo TV.
+ * @param {number} [limit]
+ * @returns {Array<object>}
+ */
+export function getContinueWatching(limit = MAX_CONTINUE) {
+  return Object.values(readLibrary().progress)
+    .filter((entry) => entry && entry.episodeUrl)
+    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))
+    .slice(0, limit);
+}
+
+/**
+ * Devuelve los favoritos guardados, del más reciente al más antiguo.
+ * @returns {Array<object>}
+ */
+export function getFavorites() {
+  return Object.values(readLibrary().favorites)
+    .filter((anime) => anime && anime.url)
+    .sort((a, b) => (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0));
+}
+
 function renderContinue(library) {
   dom.continueGrid.innerHTML = '';
 
-  const entries = Object.values(library.progress)
-    .filter((entry) => entry && entry.episodeUrl)
-    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))
-    .slice(0, MAX_CONTINUE);
+  const entries = getContinueWatching();
 
   if (entries.length === 0) {
     renderEmpty(
@@ -274,9 +294,7 @@ function renderContinue(library) {
 function renderFavorites(library) {
   dom.favoritesGrid.innerHTML = '';
 
-  const favorites = Object.values(library.favorites)
-    .filter((anime) => anime && anime.url)
-    .sort((a, b) => (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0));
+  const favorites = getFavorites();
 
   if (favorites.length === 0) {
     renderEmpty(

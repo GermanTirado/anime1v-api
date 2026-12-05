@@ -7,6 +7,8 @@ import { cancelAutoNext, playEpisode } from './features/episode.js';
 import { showLibrary } from './features/library.js';
 import { performSearch } from './features/search.js';
 import { showCatalogHome, showCatalogTrending } from './features/catalog.js';
+import { showTvHome } from '../tv/home.js';
+import { isTvMode } from '../tv/mode.js';
 import { navigate, parseHash, replaceHash, routes } from './navigation.js';
 import { state } from './state.js';
 import { dom } from './ui/dom.js';
@@ -92,6 +94,14 @@ async function handleRoute() {
 
   switch (route.name) {
     case 'home':
+      if (isTvMode()) {
+        await showTvHome({
+          genre: route.genre || '',
+          provider: route.provider || '',
+        });
+        return;
+      }
+
       showCatalogHome({
         genre: route.genre || '',
         provider: route.provider || '',
