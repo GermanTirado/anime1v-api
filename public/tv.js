@@ -5,6 +5,7 @@
 import { initSpatialNavigation } from './tv/focus.js';
 import { initTvHome } from './tv/home.js';
 import { isTvMode } from './tv/mode.js';
+import { initTvPlayer } from './tv/player.js';
 import { initRemoteKeys } from './tv/remote.js';
 
 /**
@@ -18,8 +19,9 @@ export function initTvMode() {
 
   initTvHome();
 
-  // El listener del remoto se registra antes que el motor espacial para
-  // interceptar Left/Right sobre el escenario del reproductor.
+  // El reproductor registra su capa overlay antes que el remoto; el remoto
+  // antes que el motor espacial para interceptar Left/Right en el escenario.
+  initTvPlayer();
   initRemoteKeys();
   initSpatialNavigation();
 

@@ -602,6 +602,136 @@
 }
 
 /* ==========================================================================
+   Reproductor TV: overlay 10-foot, auto-ocultable y operable por remoto
+   ========================================================================== */
+
+/* En Chromium (objetivo del modo TV) los controles nativos no se usan. */
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-enclosure,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-panel,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-play-button,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-timeline,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-volume-slider,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-mute-button,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-fullscreen-button,
+:root[data-tv-mode="true"] #main-player::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+}
+
+:root[data-tv-mode="true"] .tv-player-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+:root[data-tv-mode="true"] .tv-player-overlay.is-visible {
+  opacity: 1;
+}
+
+:root[data-tv-mode="true"] .tv-player-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 7, 13, 0.15) 0%,
+    rgba(5, 7, 13, 0) 45%,
+    rgba(5, 7, 13, 0.88) 100%
+  );
+}
+
+:root[data-tv-mode="true"] .tv-player-bar {
+  position: absolute;
+  right: 3.5vw;
+  bottom: 3.5vh;
+  left: 3.5vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+}
+
+:root[data-tv-mode="true"] .tv-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2vw;
+}
+
+:root[data-tv-mode="true"] .tv-player-btn,
+:root[data-tv-mode="true"] .tv-player-center {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8vw;
+  min-width: 7vw;
+  min-height: 8vh;
+  padding: 1.4vh 1.4vw;
+  background: rgba(15, 23, 42, 0.88);
+  border: 2px solid rgba(248, 250, 252, 0.28);
+  border-radius: 1vw;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: default;
+  pointer-events: auto;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+:root[data-tv-mode="true"] .tv-player-btn i {
+  font-size: 24px;
+}
+
+:root[data-tv-mode="true"] .tv-player-btn:hover,
+:root[data-tv-mode="true"] .tv-player-center:hover {
+  border-color: #fff;
+}
+
+:root[data-tv-mode="true"] .tv-player-center {
+  position: absolute;
+  width: 14vh;
+  height: 14vh;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+:root[data-tv-mode="true"] .tv-player-overlay.is-paused .tv-player-center {
+  opacity: 1;
+  transform: scale(1);
+}
+
+:root[data-tv-mode="true"] .tv-player-center i {
+  font-size: 34px;
+}
+
+:root[data-tv-mode="true"] .tv-player-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+:root[data-tv-mode="true"] .tv-player-hint {
+  color: rgba(248, 250, 252, 0.82);
+  font-size: 15px;
+}
+
+/* ==========================================================================
    Foco visible (clave en TV: :focus, no :focus-visible)
    ========================================================================== */
 
@@ -675,6 +805,12 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-tv-mode="true"] .tv-skeleton {
     animation: none;
+  }
+
+  :root[data-tv-mode="true"] .tv-player-overlay,
+  :root[data-tv-mode="true"] .tv-player-center,
+  :root[data-tv-mode="true"] .tv-player-btn {
+    transition: none;
   }
 
   :root[data-tv-mode="true"] .anime-card:focus,

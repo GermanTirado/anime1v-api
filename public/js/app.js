@@ -8,6 +8,7 @@ import { initLibraryControls } from './features/library.js';
 import { performSearch } from './features/search.js';
 import { initPlayerTools } from './media/player.js';
 import { getProviderLabel, loadProviders } from './providers.js';
+import { registerServiceWorker } from './pwa.js';
 import { goBack, initRouter, navigate, routes } from './router.js';
 import { state } from './state.js';
 import { dom } from './ui/dom.js';
@@ -131,6 +132,9 @@ async function init() {
 
   // El router decide la vista inicial (hash) y carga catálogo o deep link.
   initRouter();
+
+  // PWA: el service worker cachea el shell y las imágenes; el BFF va a red.
+  registerServiceWorker();
 }
 
 if (document.readyState === 'loading') {

@@ -61,7 +61,7 @@ function isPlayerStageFocused() {
   );
 }
 
-function togglePlayback() {
+export function togglePlayback() {
   if (!isPlayerActive() || hasIframe() || !dom.mainPlayer) return false;
 
   if (dom.mainPlayer.paused) {
@@ -76,7 +76,7 @@ function togglePlayback() {
   return true;
 }
 
-function seekBy(seconds) {
+export function seekPlayerBy(seconds) {
   if (!isPlayerActive() || hasIframe() || !dom.mainPlayer) return false;
 
   const duration = Number(dom.mainPlayer.duration);
@@ -145,12 +145,25 @@ function handleKeydown(event) {
   }
 
   if (REWIND_CODES[code] === true || key === 'MediaRewind') {
-    if (seekBy(-10)) event.preventDefault();
+    if (seekPlayerBy(-10)) event.preventDefault();
     return;
   }
 
   if (FAST_FORWARD_CODES[code] === true || key === 'MediaFastForward') {
-    if (seekBy(10)) event.preventDefault();
+    if (seekPlayerBy(10)) event.preventDefault();
+    return;
+  }
+
+  // OK / Enter sobre el escenario alterna play/pausa. Sobre un botón se deja
+  // que el navegador active el control enfocado de forma nativa.
+  const isOk =
+    key === 'Enter' ||
+    key === 'Select' ||
+    code === 13 ||
+    code === 23;
+
+  if (isOk && isPlayerStageFocused()) {
+    if (togglePlayback()) event.preventDefault();
     return;
   }
 
@@ -174,12 +187,12 @@ function handleKeydown(event) {
   if (!isPlayerStageFocused()) return;
 
   if (key === 'ArrowLeft' || code === 37) {
-    if (seekBy(-10)) event.preventDefault();
+    if (seekPlayerBy(-10)) event.preventDefault();
     return;
   }
 
   if (key === 'ArrowRight' || code === 39) {
-    if (seekBy(10)) event.preventDefault();
+    if (seekPlayerBy(10)) event.preventDefault();
   }
 }
 
